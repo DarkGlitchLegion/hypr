@@ -37,7 +37,8 @@ async def telegram(session, token, method, payload=None):
     async with session.post(API.format(token, method), json=payload or {}, timeout=35) as response:
         data = await response.json(content_type=None)
         if not response.ok or not data.get("ok"):
-            raise RuntimeError(f"Telegram API {method} returned HTTP {response.status}")
+            detail = str(data.get("description", "request rejected"))[:180]
+            raise RuntimeError(f"Telegram API {method} returned HTTP {response.status}: {detail}")
         return data["result"]
 
 
@@ -119,7 +120,7 @@ async def main():
                             location_task = asyncio.create_task(
                                 answer_location(session, token, chat["id"]))
                 except (aiohttp.ClientError, asyncio.TimeoutError, RuntimeError, ValueError) as exc:
-                    LOG.warning("Telegram connection interrupted (%s); retrying", type(exc).__name__)
+                    LOG.warning("Telegram connection interrupted (%s); retrying", exc)
                     try:
                         await asyncio.wait_for(stop.wait(), timeout=5)
                     except asyncio.TimeoutError:

@@ -22,9 +22,14 @@ class LocationError(RuntimeError):
 
 
 async def _call(bus, path, interface, method, signature="", body=None):
-    reply = await bus.call(Message(destination=SERVICE, path=path,
-                                   interface=interface, member=method,
-                                   signature=signature, body=body or []))
+    try:
+        reply = await asyncio.wait_for(
+            bus.call(Message(destination=SERVICE, path=path,
+                             interface=interface, member=method,
+                             signature=signature, body=body or [])),
+            timeout=10)
+    except asyncio.TimeoutError as exc:
+        raise LocationError(f"GeoClue D-Bus {method} call timed out") from exc
     if reply.message_type == MessageType.ERROR:
         raise LocationError(reply.body[0] if reply.body else "GeoClue request failed")
     return reply.body
