@@ -1,0 +1,21 @@
+[Unit]
+Description=Telegram on-demand laptop location bot
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+EnvironmentFile=@CONFIG_DIR@/credentials
+Environment=LOCATION_TIMEZONE=Asia/Manila
+Environment=LOCATION_RATE_LIMIT=60
+ExecStart=@LIB_DIR@/venv/bin/python @PROJECT_DIR@/scripts/telegram-location/bot.py
+Restart=on-failure
+RestartSec=10
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=default.target
