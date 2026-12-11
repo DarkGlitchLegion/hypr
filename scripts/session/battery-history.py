@@ -60,12 +60,34 @@ window {
 }
 .chart-title { color: #eeeeee; font-size: 13px; font-weight: 600; }
 .footnote { color: #777777; font-size: 10px; }
-combobox button {
+"""
+PERIOD_BUTTON_CSS = b"""
+button.period-button,
+button.period-button:focus,
+button.period-button:active {
     background-color: #202126;
-    color: #eeeeee;
+    background-image: none;
+    color: #d5d5d5;
     border: 1px solid #333333;
     border-radius: 5px;
+    box-shadow: none;
+    padding: 7px 10px;
 }
+button.period-button:hover {
+    background-color: #2a2c32;
+    background-image: none;
+    color: #ffffff;
+}
+button.period-button.selected,
+button.period-button.selected:hover {
+    background-color: #303238;
+    background-image: none;
+    color: #ffffff;
+    border-color: #aaaaaa;
+}
+button.period-button label { color: #d5d5d5; }
+button.period-button:hover label,
+button.period-button.selected label { color: #ffffff; }
 """
 
 
@@ -135,12 +157,21 @@ class BatteryHistoryWindow(Gtk.Window):
         subtitle.get_style_context().add_class("page-subtitle")
         title_box.pack_start(subtitle, False, False, 0)
 
-        self.period_select = Gtk.ComboBoxText()
+        period_selector = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
+        self.period_buttons: dict[str, Gtk.Button] = {}
         for key in PERIOD_DAYS:
-            self.period_select.append(key, PERIOD_LABELS[key])
-        self.period_select.set_active_id(self.period)
-        self.period_select.connect("changed", self._period_changed)
-        header.pack_end(self.period_select, False, False, 0)
+            button = Gtk.Button(label=PERIOD_LABELS[key])
+            style = button.get_style_context()
+            style.add_class("period-button")
+            button_provider = Gtk.CssProvider()
+            button_provider.load_from_data(PERIOD_BUTTON_CSS)
+            style.add_provider(button_provider, Gtk.STYLE_PROVIDER_PRIORITY_USER)
+            if key == self.period:
+                style.add_class("selected")
+            button.connect("clicked", self._select_period, key)
+            self.period_buttons[key] = button
+            period_selector.pack_start(button, False, False, 0)
+        header.pack_end(period_selector, False, False, 0)
 
         metrics = Gtk.Grid()
         metrics.set_column_spacing(10)
@@ -206,11 +237,17 @@ class BatteryHistoryWindow(Gtk.Window):
         self.status_line.get_style_context().add_class("footnote")
         page.pack_start(self.status_line, False, False, 0)
 
-    def _period_changed(self, selector: Gtk.ComboBoxText) -> None:
-        selected = selector.get_active_id()
-        if selected in PERIOD_DAYS:
-            self.period = selected
-            self.refresh()
+    def _select_period(self, selected_button: Gtk.Button, period: str) -> None:
+        if period == self.period:
+            return
+        self.period = period
+        for key, button in self.period_buttons.items():
+            style = button.get_style_context()
+            if key == period:
+                style.add_class("selected")
+            else:
+                style.remove_class("selected")
+        self.refresh()
 
     def _refresh_timer(self) -> bool:
         self._record_current_sample()
