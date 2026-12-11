@@ -25,10 +25,16 @@ from battery_analytics import (
 
 
 PERIOD_LABELS = {
-    "day": "24 hours",
-    "week": "7 days",
-    "month": "30 days",
-    "year": "12 months",
+    "day": "Day",
+    "week": "Week",
+    "month": "Month",
+    "year": "Year",
+}
+PERIOD_TOOLTIPS = {
+    "day": "Last 24 hours",
+    "week": "Last 7 days",
+    "month": "Last 30 days",
+    "year": "Last 12 months",
 }
 COLORS = {
     "charging": (0.64, 0.75, 0.55),
@@ -41,51 +47,40 @@ window {
     background-color: #0c0d10;
     color: #d5d5d5;
 }
-.page-title { color: #ffffff; font-size: 22px; font-weight: 700; }
-.page-subtitle { color: #888888; font-size: 11px; }
-.metric-card {
-    background-color: #17191f;
-    border: 1px solid #25272d;
-    border-radius: 6px;
-    padding: 14px;
-}
-.metric-label { color: #888888; font-size: 10px; }
-.metric-value { color: #eeeeee; font-size: 18px; font-weight: 600; }
-.metric-detail { color: #aaaaaa; font-size: 10px; }
-.chart-panel {
-    background-color: #111216;
-    border: 1px solid #25272d;
-    border-radius: 6px;
-    padding: 12px;
-}
-.chart-title { color: #eeeeee; font-size: 13px; font-weight: 600; }
-.footnote { color: #777777; font-size: 10px; }
+.page-title { color: #eeeeee; font-size: 19px; font-weight: 600; }
+.page-subtitle { color: #888888; font-size: 10px; }
+.metric-label { color: #888888; font-size: 9px; }
+.metric-value { color: #e5e5e5; font-size: 20px; font-weight: 500; }
+.metric-detail { color: #999999; font-size: 9px; }
+.chart-title { color: #d5d5d5; font-size: 12px; font-weight: 500; }
+.footnote { color: #777777; font-size: 9px; }
 """
 PERIOD_BUTTON_CSS = b"""
 button.period-button,
 button.period-button:focus,
 button.period-button:active {
-    background-color: #202126;
+    background-color: #0c0d10;
     background-image: none;
-    color: #d5d5d5;
-    border: 1px solid #333333;
-    border-radius: 5px;
+    color: #aaaaaa;
+    border: 1px solid transparent;
+    border-radius: 4px;
     box-shadow: none;
-    padding: 7px 10px;
+    padding: 5px 9px;
 }
 button.period-button:hover {
-    background-color: #2a2c32;
+    background-color: #17191f;
     background-image: none;
     color: #ffffff;
+    border-color: #2a2c32;
 }
 button.period-button.selected,
 button.period-button.selected:hover {
-    background-color: #303238;
+    background-color: #202126;
     background-image: none;
     color: #ffffff;
-    border-color: #aaaaaa;
+    border-color: #383a40;
 }
-button.period-button label { color: #d5d5d5; }
+button.period-button label { color: #aaaaaa; }
 button.period-button:hover label,
 button.period-button.selected label { color: #ffffff; }
 """
@@ -119,8 +114,8 @@ def _apply_style() -> None:
 class BatteryHistoryWindow(Gtk.Window):
     def __init__(self) -> None:
         super().__init__(title="Battery History & Analytics")
-        self.set_default_size(920, 660)
-        self.set_size_request(680, 520)
+        self.set_default_size(880, 600)
+        self.set_size_request(640, 480)
         self.set_position(Gtk.WindowPosition.CENTER)
         self.history = BatteryHistory()
         self.period = "day"
@@ -137,11 +132,11 @@ class BatteryHistoryWindow(Gtk.Window):
         self.history.record(read_batteries())
 
     def _build_ui(self) -> None:
-        page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
-        page.set_margin_start(22)
-        page.set_margin_end(22)
-        page.set_margin_top(18)
-        page.set_margin_bottom(16)
+        page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=13)
+        page.set_margin_start(20)
+        page.set_margin_end(20)
+        page.set_margin_top(16)
+        page.set_margin_bottom(12)
         self.add(page)
 
         header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
@@ -161,6 +156,7 @@ class BatteryHistoryWindow(Gtk.Window):
         self.period_buttons: dict[str, Gtk.Button] = {}
         for key in PERIOD_DAYS:
             button = Gtk.Button(label=PERIOD_LABELS[key])
+            button.set_tooltip_text(PERIOD_TOOLTIPS[key])
             style = button.get_style_context()
             style.add_class("period-button")
             button_provider = Gtk.CssProvider()
@@ -173,20 +169,16 @@ class BatteryHistoryWindow(Gtk.Window):
             period_selector.pack_start(button, False, False, 0)
         header.pack_end(period_selector, False, False, 0)
 
-        metrics = Gtk.Grid()
-        metrics.set_column_spacing(10)
-        metrics.set_row_spacing(10)
-        metrics.set_column_homogeneous(True)
+        metrics = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=18)
         page.pack_start(metrics, False, False, 0)
-        cards = [
+        metric_items = [
             ("level", "CURRENT LEVEL"),
             ("eta", "TIME TO EMPTY / FULL"),
             ("low", "TIME BELOW 20%"),
             ("sessions", "AVERAGE SESSION"),
         ]
-        for index, (key, label_text) in enumerate(cards):
-            card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
-            card.get_style_context().add_class("metric-card")
+        for key, label_text in metric_items:
+            metric = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=4)
             label = Gtk.Label(label=label_text)
             label.set_xalign(0)
             label.get_style_context().add_class("metric-label")
@@ -196,15 +188,14 @@ class BatteryHistoryWindow(Gtk.Window):
             detail = Gtk.Label(label="")
             detail.set_xalign(0)
             detail.get_style_context().add_class("metric-detail")
-            card.pack_start(label, False, False, 0)
-            card.pack_start(value, False, False, 0)
-            card.pack_start(detail, False, False, 0)
-            metrics.attach(card, index, 0, 1, 1)
+            metric.pack_start(label, False, False, 0)
+            metric.pack_start(value, False, False, 0)
+            metric.pack_start(detail, False, False, 0)
+            metrics.pack_start(metric, True, True, 0)
             self.metric_values[key] = value
             self.metric_details[key] = detail
 
         chart_panel = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
-        chart_panel.get_style_context().add_class("chart-panel")
         page.pack_start(chart_panel, True, True, 0)
         chart_header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
         chart_panel.pack_start(chart_header, False, False, 0)
@@ -304,7 +295,7 @@ class BatteryHistoryWindow(Gtk.Window):
         allocation = self.chart.get_allocation()
         width = allocation.width
         height = allocation.height
-        context.set_source_rgb(0.067, 0.071, 0.082)
+        context.set_source_rgb(0.047, 0.051, 0.063)
         context.paint()
 
         left, right, top, bottom = 48.0, 16.0, 16.0, 30.0

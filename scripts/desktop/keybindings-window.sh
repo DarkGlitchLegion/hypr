@@ -26,6 +26,8 @@ show_cheatsheet() {
     Super + Shift + C            Open Matrix Screensaver (CMatrix - Transparent)
     Super + Shift + S            Wi-Fi Network Manager (Rofi)
     Super + Shift + B            Bluetooth Manager (Rofi)
+    Super + M                    Minimize Focused Window (Genie)
+    Super + Alt + M              Restore Last Minimized Window (Genie)
 
   [ WINDOW MANAGEMENT ]
     Super + W                    Close Focused Window
@@ -61,6 +63,7 @@ show_cheatsheet() {
     Super + L                    Lock Screen (Fallback)
     Super + Shift + R            Restart Waybar & Reload Hyprland
     Super + Ctrl + A             Open PipeWire Audio Switcher (Rofi)
+    Super + Ctrl + B             Open Battery History & Analytics
     Super + Shift + D            Toggle Do Not Disturb (DND)
     Super + Ctrl + N             Open Notification History Viewer
     Super + N                    Notification History (Pop Last)
@@ -70,6 +73,7 @@ show_cheatsheet() {
     Super + Ctrl + V             Open Clipboard History Manager (Rofi)
     Super + Ctrl + Shift + V     Wipe All Clipboard History
     Super + Ctrl + W             Open Wallpaper Selector (Thumbnail Grid)
+    Super + Ctrl + Space         Open Wallpaper Selector (Alternate)
     Super + K                    Interactive Keybindings Window (Rofi Modal)
     Super + Shift + K            Terminal Cheatsheet Window
     Print                        Interactive Region Screenshot (Grim + Slurp)

@@ -23,6 +23,8 @@ generate_list() {
 <span color="#888888">[App      ]</span>  <span weight="bold" color="#AAAAAA">Super + Shift + C           </span> <span color="#333333">│</span>  <span color="#D5D5D5">Open Matrix Screensaver (CMatrix - Transparent)</span>
 <span color="#888888">[App      ]</span>  <span weight="bold" color="#AAAAAA">Super + Shift + S           </span> <span color="#333333">│</span>  <span color="#D5D5D5">Wi-Fi Network Manager (Rofi)</span>
 <span color="#888888">[App      ]</span>  <span weight="bold" color="#AAAAAA">Super + Shift + B           </span> <span color="#333333">│</span>  <span color="#D5D5D5">Bluetooth Manager (Rofi)</span>
+<span color="#888888">[App      ]</span>  <span weight="bold" color="#AAAAAA">Super + M                   </span> <span color="#333333">│</span>  <span color="#D5D5D5">Minimize Focused Window (Genie)</span>
+<span color="#888888">[App      ]</span>  <span weight="bold" color="#AAAAAA">Super + Alt + M             </span> <span color="#333333">│</span>  <span color="#D5D5D5">Restore Last Minimized Window (Genie)</span>
 <span color="#888888">[Window   ]</span>  <span weight="bold" color="#AAAAAA">Super + W                   </span> <span color="#333333">│</span>  <span color="#D5D5D5">Close Focused Window</span>
 <span color="#888888">[Window   ]</span>  <span weight="bold" color="#AAAAAA">Super + Q                   </span> <span color="#333333">│</span>  <span color="#D5D5D5">Close Focused Window (Alt)</span>
 <span color="#888888">[Window   ]</span>  <span weight="bold" color="#AAAAAA">Super + T                   </span> <span color="#333333">│</span>  <span color="#D5D5D5">Toggle Tiling / Floating Window</span>
@@ -36,6 +38,8 @@ generate_list() {
 <span color="#888888">[Window   ]</span>  <span weight="bold" color="#AAAAAA">Super + Alt + Tab           </span> <span color="#333333">│</span>  <span color="#D5D5D5">Cycle Windows in Active Group</span>
 <span color="#888888">[Window   ]</span>  <span weight="bold" color="#AAAAAA">Super + Arrow               </span> <span color="#333333">│</span>  <span color="#D5D5D5">Move Window Focus (Directional)</span>
 <span color="#888888">[Window   ]</span>  <span weight="bold" color="#AAAAAA">Super + Shift + Arrow       </span> <span color="#333333">│</span>  <span color="#D5D5D5">Move / Swap Window in Direction</span>
+<span color="#888888">[Window   ]</span>  <span weight="bold" color="#AAAAAA">Super + Left Mouse Drag     </span> <span color="#333333">│</span>  <span color="#D5D5D5">Move Focused Window</span>
+<span color="#888888">[Window   ]</span>  <span weight="bold" color="#AAAAAA">Super + Right Mouse Drag    </span> <span color="#333333">│</span>  <span color="#D5D5D5">Resize Focused Window</span>
 <span color="#888888">[Window   ]</span>  <span weight="bold" color="#AAAAAA">Super + ;                   </span> <span color="#333333">│</span>  <span color="#D5D5D5">Shrink Focused Window (-30px)</span>
 <span color="#888888">[Window   ]</span>  <span weight="bold" color="#AAAAAA">Super + '                   </span> <span color="#333333">│</span>  <span color="#D5D5D5">Enlarge Focused Window (+30px)</span>
 <span color="#888888">[Workspace]</span>  <span weight="bold" color="#AAAAAA">Super + 1..9, 0             </span> <span color="#333333">│</span>  <span color="#D5D5D5">Jump to Workspace 1–10 (0 = 10)</span>
@@ -44,13 +48,19 @@ generate_list() {
 <span color="#888888">[Workspace]</span>  <span weight="bold" color="#AAAAAA">Super + Tab                 </span> <span color="#333333">│</span>  <span color="#D5D5D5">Jump to Next Workspace</span>
 <span color="#888888">[Workspace]</span>  <span weight="bold" color="#AAAAAA">Super + Shift + Tab         </span> <span color="#333333">│</span>  <span color="#D5D5D5">Jump to Previous Workspace</span>
 <span color="#888888">[Workspace]</span>  <span weight="bold" color="#AAAAAA">Super + Ctrl + Tab          </span> <span color="#333333">│</span>  <span color="#D5D5D5">Jump to Former / Recent Workspace</span>
+<span color="#888888">[Workspace]</span>  <span weight="bold" color="#AAAAAA">Super + Mouse Wheel         </span> <span color="#333333">│</span>  <span color="#D5D5D5">Cycle Through Workspaces</span>
 <span color="#888888">[System   ]</span>  <span weight="bold" color="#AAAAAA">Super + Escape              </span> <span color="#333333">│</span>  <span color="#D5D5D5">Open System / Power Menu</span>
 <span color="#888888">[System   ]</span>  <span weight="bold" color="#AAAAAA">Super + Ctrl + L            </span> <span color="#333333">│</span>  <span color="#D5D5D5">Lock Screen (Hyprlock)</span>
+<span color="#888888">[System   ]</span>  <span weight="bold" color="#AAAAAA">Super + L                   </span> <span color="#333333">│</span>  <span color="#D5D5D5">Lock Screen (Alternative)</span>
 <span color="#888888">[System   ]</span>  <span weight="bold" color="#AAAAAA">Super + Shift + R           </span> <span color="#333333">│</span>  <span color="#D5D5D5">Restart Waybar &amp; Reload Desktop</span>
 <span color="#888888">[System   ]</span>  <span weight="bold" color="#AAAAAA">Super + Ctrl + A            </span> <span color="#333333">│</span>  <span color="#D5D5D5">PipeWire Audio Switcher (Rofi)</span>
+<span color="#888888">[System   ]</span>  <span weight="bold" color="#AAAAAA">Super + Ctrl + B            </span> <span color="#333333">│</span>  <span color="#D5D5D5">Battery History &amp; Analytics</span>
 <span color="#888888">[Clipboard]</span>  <span weight="bold" color="#AAAAAA">Super + Ctrl + V            </span> <span color="#333333">│</span>  <span color="#D5D5D5">Open Clipboard History Manager</span>
 <span color="#888888">[Clipboard]</span>  <span weight="bold" color="#AAAAAA">Super + Ctrl + Shift + V    </span> <span color="#333333">│</span>  <span color="#D5D5D5">Wipe All Clipboard History</span>
 <span color="#888888">[Style    ]</span>  <span weight="bold" color="#AAAAAA">Super + Ctrl + W            </span> <span color="#333333">│</span>  <span color="#D5D5D5">Wallpaper Selector (Thumbnail Grid)</span>
+<span color="#888888">[Style    ]</span>  <span weight="bold" color="#AAAAAA">Super + Ctrl + Space        </span> <span color="#333333">│</span>  <span color="#D5D5D5">Wallpaper Selector (Alternate)</span>
+<span color="#888888">[Help     ]</span>  <span weight="bold" color="#AAAAAA">Super + K                   </span> <span color="#333333">│</span>  <span color="#D5D5D5">Open This Interactive Reference</span>
+<span color="#888888">[Help     ]</span>  <span weight="bold" color="#AAAAAA">Super + Shift + K           </span> <span color="#333333">│</span>  <span color="#D5D5D5">Open Terminal Cheatsheet</span>
 <span color="#888888">[Notif    ]</span>  <span weight="bold" color="#AAAAAA">Super + Shift + D           </span> <span color="#333333">│</span>  <span color="#D5D5D5">Toggle Do Not Disturb (DND)</span>
 <span color="#888888">[Notif    ]</span>  <span weight="bold" color="#AAAAAA">Super + Ctrl + N            </span> <span color="#333333">│</span>  <span color="#D5D5D5">Open Notification History Menu</span>
 <span color="#888888">[Notif    ]</span>  <span weight="bold" color="#AAAAAA">Super + N                   </span> <span color="#333333">│</span>  <span color="#D5D5D5">Pop Last Notification from History</span>
@@ -69,7 +79,7 @@ generate_list() {
 <span color="#888888">[Hardware ]</span>  <span weight="bold" color="#AAAAAA">XF86MonBrightnessDown       </span> <span color="#333333">│</span>  <span color="#D5D5D5">Brightness Down (-5%)</span>
 <span color="#888888">[Hardware ]</span>  <span weight="bold" color="#AAAAAA">Alt + XF86MonBrightnessDown </span> <span color="#333333">│</span>  <span color="#D5D5D5">Fine Brightness Down (-1%)</span>
 <span color="#888888">[Hardware ]</span>  <span weight="bold" color="#AAAAAA">Shift + XF86MonBrightnessUp </span> <span color="#333333">│</span>  <span color="#D5D5D5">Maximum Brightness (100%)</span>
-<span color="#888888">[Hardware ]</span>  <span weight="bold" color="#AAAAAA">Shift + XF86MonBrightnessDwn</span> <span color="#333333">│</span>  <span color="#D5D5D5">Minimum Brightness (5%)</span>
+<span color="#888888">[Hardware ]</span>  <span weight="bold" color="#AAAAAA">Shift + XF86MonBrightnessDown</span> <span color="#333333">│</span>  <span color="#D5D5D5">Minimum Brightness (5%)</span>
 EOF
 }
 
@@ -117,6 +127,12 @@ case "${CHOSEN}" in
     *"Super + Shift + B"*)
         "${HOME}/.config/hypr/scripts/hardware/bluetooth-menu.sh" &
         ;;
+    *"Super + M"*)
+        "${HOME}/.local/bin/genie-minimize" &
+        ;;
+    *"Super + Alt + M"*)
+        "${HOME}/.local/bin/genie-restore" &
+        ;;
     *"Super + W"*|*"Super + Q"*)
         hyprctl dispatch killactive
         ;;
@@ -161,6 +177,15 @@ case "${CHOSEN}" in
         ;;
     *"Super + Ctrl + A"*)
         "${HOME}/.config/hypr/scripts/hardware/audio-menu.sh" &
+        ;;
+    *"Super + Ctrl + B"*)
+        python3 "${HOME}/.config/hypr/scripts/session/battery-history.py" &
+        ;;
+    *"Super + Shift + K"*)
+        "${HOME}/.config/hypr/scripts/desktop/keybindings-window.sh" &
+        ;;
+    *"Super + K"*)
+        "${HOME}/.config/hypr/scripts/desktop/keybindings-menu.sh" &
         ;;
     *"Super + Ctrl + Shift + V"*)
         "${HOME}/.config/hypr/scripts/clipboard/clipboard-clear.sh" &

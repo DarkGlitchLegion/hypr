@@ -254,6 +254,21 @@ class CategorizedScriptTests(unittest.TestCase):
         self.assertIn("pycairo>=", requirements)
         self.assertIn("python-cairo", desktop_packages)
 
+    def test_keybinding_references_include_recent_active_bindings(self) -> None:
+        keybinds = (ROOT / "lua" / "keybinds.lua").read_text(encoding="utf-8")
+        interactive = (SCRIPTS / "desktop" / "keybindings-menu.sh").read_text(encoding="utf-8")
+        cheatsheet = (SCRIPTS / "desktop" / "keybindings-window.sh").read_text(encoding="utf-8")
+        for lua_key, visible_key in (
+            ('mainMod .. " + CTRL + B"', "Super + Ctrl + B"),
+            ('mainMod .. " + M"', "Super + M"),
+            ('mainMod .. " + ALT + M"', "Super + Alt + M"),
+            ('mainMod .. " + CTRL + SPACE"', "Super + Ctrl + Space"),
+        ):
+            with self.subTest(key=visible_key):
+                self.assertIn(lua_key, keybinds)
+                self.assertIn(visible_key, interactive)
+                self.assertIn(visible_key, cheatsheet)
+
     def test_office_thumbnail_renderer_is_configured(self) -> None:
         renderer = SCRIPTS / "desktop" / "office-thumbnailer.sh"
         plugin = Path.home() / ".local" / "share" / "thumbnailers" / "libreoffice.thumbnailer"
