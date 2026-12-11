@@ -342,29 +342,65 @@ class BatteryHistoryWindow(Gtk.Window):
             return False
 
         period_seconds = max(1, now - start)
-        previous: dict[str, object] | None = None
+        segment: list[tuple[float, float, str]] = []
+        previous_timestamp: int | None = None
+        previous_status: str | None = None
         for sample in samples:
             timestamp = int(sample["timestamp"])
             percent = float(sample["percent"])
             x = left + plot_width * (timestamp - start) / period_seconds
             y = top + plot_height * (100 - percent) / 100
             status = str(sample["status"]).lower()
-            color = COLORS.get(status, COLORS["default"])
-            if previous is not None:
-                previous_time = int(previous["timestamp"])
-                if 0 < timestamp - previous_time <= 180:
-                    previous_x = left + plot_width * (previous_time - start) / period_seconds
-                    previous_y = top + plot_height * (100 - float(previous["percent"])) / 100
-                    context.set_source_rgb(*color)
-                    context.set_line_width(2.2)
-                    context.move_to(previous_x, previous_y)
-                    context.line_to(x, y)
-                    context.stroke()
-            context.set_source_rgb(*color)
-            context.arc(x, y, 2.4, 0, 2 * 3.141592653589793)
-            context.fill()
-            previous = sample
+
+            gap = previous_timestamp is not None and timestamp - previous_timestamp > 180
+            status_change = previous_status is not None and status != previous_status
+            if segment and (gap or status_change):
+                draw_smooth_segment(context, segment, COLORS)
+                segment = []
+            segment.append((x, y, status))
+            previous_timestamp = timestamp
+            previous_status = status
+        if segment:
+            draw_smooth_segment(context, segment, COLORS)
         return False
+
+
+def draw_smooth_segment(
+    context: cairo.Context,
+    points: list[tuple[float, float, str]],
+    colors: dict[str, tuple[float, float, float]],
+) -> None:
+    if not points:
+        return
+
+    status = points[0][2]
+    color = colors.get(status, colors["default"])
+    context.set_source_rgb(*color)
+    context.set_line_width(2.2)
+    context.set_line_join(cairo.LINE_JOIN_ROUND)
+    context.set_line_cap(cairo.LINE_CAP_ROUND)
+
+    if len(points) == 1:
+        x, y, _status = points[0]
+        context.move_to(x, y)
+        context.rel_line_to(0.01, 0)
+        context.stroke()
+        return
+
+    context.move_to(points[0][0], points[0][1])
+    for index in range(1, len(points)):
+        previous = points[index - 1]
+        current = points[index]
+        control_distance = (current[0] - previous[0]) * 0.5
+        context.curve_to(
+            previous[0] + control_distance,
+            previous[1],
+            current[0] - control_distance,
+            current[1],
+            current[0],
+            current[1],
+        )
+    context.stroke()
 
 
 def time_now() -> float:
