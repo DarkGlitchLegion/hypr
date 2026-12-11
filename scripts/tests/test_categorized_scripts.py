@@ -6,6 +6,7 @@ import io
 import importlib.util
 import json
 import os
+import shlex
 import shutil
 import subprocess
 import sys
@@ -44,6 +45,53 @@ class CategorizedScriptTests(unittest.TestCase):
                 continue
             with self.subTest(path=path.relative_to(ROOT)):
                 ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+
+    def test_session_preset_workspace_template_launches_apps(self) -> None:
+        spec = importlib.util.spec_from_file_location(
+            "session_presets",
+            SCRIPTS / "session" / "session-presets.py",
+        )
+        self.assertIsNotNone(spec)
+        self.assertIsNotNone(spec.loader)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+
+        dispatches: list[str] = []
+        functions = {
+            "canonical_workspace": lambda value: value if isinstance(value, int) else None,
+            "hypr_dispatch": lambda expression: dispatches.append(expression),
+            "DisplayError": RuntimeError,
+        }
+        module.display_function = functions.__getitem__
+
+        with tempfile.TemporaryDirectory() as directory:
+            executable = Path(directory) / "workspace app"
+            executable.write_text("#!/bin/sh\nexit 0\n", encoding="utf-8")
+            executable.chmod(0o755)
+            launched = module.launch_applications([
+                {"command": str(executable), "workspace": 3},
+            ])
+
+        self.assertEqual(launched, 1)
+        self.assertEqual(dispatches, [f"exec [workspace 3 silent] {shlex.quote(str(executable))}"])
+
+    def test_session_preset_summary_reports_application_count(self) -> None:
+        spec = importlib.util.spec_from_file_location(
+            "session_presets_summary",
+            SCRIPTS / "session" / "session-presets.py",
+        )
+        self.assertIsNotNone(spec)
+        self.assertIsNotNone(spec.loader)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        summary = module.preset_summary({
+            "layout": [{"name": "DP-1", "disabled": False}],
+            "workspaces": [{"monitor": "DP-1", "workspace": 2}],
+            "applications": [{"command": "/usr/bin/firefox", "workspace": 2}],
+            "dnd": False,
+            "idle_inhibited": True,
+        })
+        self.assertIn("apps: 1", summary)
 
     def test_office_thumbnail_renderer_is_configured(self) -> None:
         renderer = SCRIPTS / "desktop" / "office-thumbnailer.sh"

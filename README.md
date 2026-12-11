@@ -207,11 +207,14 @@ Volume, microphone, and brightness hotkeys show Dunst notifications and refresh 
 * The saved external workspace preference is used by Display Manager for HDMI layout only; it does not place application windows.
 * Add an app-class-to-workspace rule in [app-placement.lua](./lua/app-placement.lua) only when you want that app forced to a particular workspace.
 
-### Session Presets
-* Open **Session Presets** from the Display Manager or Control Center's Display menu.
+### Session & Workspace Presets
+* Open **Session & Workspace Presets** from the Display Manager or Control Center's Display menu.
+* Saving a preset now captures running applications and their workspace/monitor placement in addition to display, DND, and idle state.
+* Applying a preset restores its display/workspace layout, then relaunches captured applications into their saved workspaces.
 * Choose **Save current session…** and save a `Work`, `Presentation`, or custom-named preset. A preset records the current connected-monitor layout, each active monitor's workspace, DND state when Dunst is available, and whether a rice-managed idle inhibitor is active.
 * Apply a saved preset to switch to that combination. Display changes use the Display Manager's existing confirmation and rollback flow; disconnected or changed monitor setups are rejected rather than partially applied.
 * **Restore previous session** returns to the layout, monitor workspaces, notification state, and idle behavior from before the active session preset. Preset definitions persist in `~/.config/hypr/state/session-presets.json`; the temporary restore snapshot lasts for the current login session.
+* Captured applications use their resolved executable path. If an executable is unavailable when a preset is applied, it is skipped instead of blocking the rest of the session restore.
 * Session presets and Presentation Mode are mutually exclusive because Presentation Mode already owns a separate reversible display/DND/idle state.
 
 ### Screen Timeout and Idle Management

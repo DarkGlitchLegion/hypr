@@ -6,6 +6,8 @@ from __future__ import annotations
 import json
 import os
 import runpy
+import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -103,6 +105,48 @@ def is_idle_inhibitor(pid: int) -> bool:
     )
 
 
+def capture_applications() -> list[dict[str, Any]]:
+    if not shutil.which("hyprctl"):
+        return []
+    try:
+        clients = display_function("hyprctl_json")("clients")
+    except display_function("DisplayError"):
+        return []
+    if not isinstance(clients, list):
+        return []
+
+    applications: list[dict[str, Any]] = []
+    seen: set[tuple[Any, Any, str, str]] = set()
+    for client in clients:
+        if not isinstance(client, dict):
+            continue
+        pid = client.get("pid")
+        if not isinstance(pid, int) or pid < 1:
+            continue
+        try:
+            executable = str(Path(f"/proc/{pid}/exe").resolve(strict=True))
+        except OSError:
+            continue
+        workspace = display_function("canonical_workspace")(
+            client.get("workspace", {}).get("id") if isinstance(client.get("workspace"), dict) else None
+        )
+        monitor = client.get("monitor")
+        app_class = client.get("class")
+        if workspace is None or not isinstance(monitor, str) or not isinstance(app_class, str):
+            continue
+        key = (app_class, workspace, monitor, executable)
+        if key in seen:
+            continue
+        seen.add(key)
+        applications.append({
+            "class": app_class,
+            "command": executable,
+            "monitor": monitor,
+            "workspace": workspace,
+        })
+    return applications
+
+
 def capture_session() -> dict[str, Any]:
     if display_function("presentation_state")():
         fail("Exit Presentation Mode before saving or applying a session preset.")
@@ -126,6 +170,7 @@ def capture_session() -> dict[str, Any]:
             idle_inhibitor_pid() is not None
             or idle_manager_module()["owned_inhibitor_pid"]() is not None
         ),
+        "applications": capture_applications(),
     }
 
 
@@ -141,9 +186,12 @@ def preset_summary(preset: dict[str, Any]) -> str:
         if isinstance(item, dict)
     ]
     dnd = preset.get("dnd")
+    applications = preset.get("applications")
+    app_count = sum(1 for item in applications if isinstance(item, dict)) if isinstance(applications, list) else 0
     return (
         f"Displays: {', '.join(monitors) or 'unknown'}; "
         f"workspaces: {', '.join(workspaces) or 'unchanged'}; "
+        f"apps: {app_count}; "
         f"DND: {'on' if dnd is True else 'off' if dnd is False else 'unchanged'}; "
         f"idle inhibit: {'on' if preset.get('idle_inhibited') else 'off'}"
     )
@@ -241,6 +289,31 @@ def set_idle_inhibition(enabled: bool, pid: int | None) -> int | None:
     return None
 
 
+def launch_applications(applications: Any) -> int:
+    if applications is None:
+        return 0
+    if not isinstance(applications, list):
+        fail("The session preset has an invalid application list.")
+
+    launched = 0
+    for item in applications:
+        if not isinstance(item, dict):
+            fail("The session preset has an invalid application entry.")
+        command = item.get("command")
+        workspace = display_function("canonical_workspace")(
+            item.get("workspace")
+        )
+        if not isinstance(command, str) or not command.startswith("/") or workspace is None:
+            fail("The session preset contains an invalid application entry.")
+        executable = Path(command)
+        if not executable.is_file() or not os.access(executable, os.X_OK):
+            continue
+        expression = f"exec [workspace {workspace} silent] {shlex.quote(str(executable))}"
+        display_function("hypr_dispatch")(expression)
+        launched += 1
+    return launched
+
+
 def set_dnd_from_snapshot(snapshot: dict[str, Any]) -> None:
     dnd = snapshot.get("dnd")
     if dnd is not None:
@@ -304,6 +377,7 @@ def apply_preset(name: str) -> None:
     try:
         next_pid = restore_snapshot(preset, current_pid)
         applied_pid = next_pid
+        launch_applications(preset.get("applications"))
         atomic_write(
             RUNTIME_STATE,
             {
@@ -394,7 +468,7 @@ def delete_preset(name: str, *, confirm: bool = True) -> None:
 def menu() -> None:
     presets = load_presets()
     state = load_json(RUNTIME_STATE, {})
-    choices: list[str] = ["Save current session…"]
+    choices: list[str] = ["Save current session template…"]
     actions: dict[str, tuple[str, str]] = {choices[0]: ("save", "")}
     for name, preset in sorted(presets.items()):
         label = f"Apply: {name}  ·  {preset_summary(preset)}"
