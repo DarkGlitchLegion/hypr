@@ -276,6 +276,43 @@ select_wifi_device
                 or isinstance(data["battery"]["percentage"], int)
             )
 
+    def test_quick_settings_status_shows_wifi_and_ethernet(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            fake_bin = Path(directory) / "bin"
+            fake_bin.mkdir()
+            nmcli = fake_bin / "nmcli"
+            nmcli.write_text(
+                """#!/usr/bin/env bash
+case "$*" in
+    "radio wifi") printf 'enabled\\n' ;;
+    "-t -f ACTIVE,SIGNAL dev wifi") printf 'yes:82\\n' ;;
+    "-t -f DEVICE,TYPE,STATE dev status")
+        printf 'wlo1:wifi:connected\\nenp3s0f4u2:ethernet:connected (externally)\\n'
+        ;;
+    "-g GENERAL.CONNECTION device show enp3s0f4u2")
+        printf 'Home Ethernet\\n'
+        ;;
+esac
+""",
+                encoding="utf-8",
+            )
+            nmcli.chmod(0o755)
+            environment = os.environ.copy()
+            environment["PATH"] = f"{fake_bin}:{environment['PATH']}"
+            result = subprocess.run(
+                [sys.executable, str(SCRIPTS / "desktop" / "quick-settings-status.py")],
+                capture_output=True,
+                text=True,
+                timeout=10,
+                env=environment,
+            )
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        data = json.loads(result.stdout)
+        self.assertIn("󰤨", data["text"])
+        self.assertIn("󰈀", data["text"])
+        self.assertIn("Ethernet: Connected · Home Ethernet (enp3s0f4u2)", data["tooltip"])
+
     def test_idle_manager_status_and_validation(self) -> None:
         script = SCRIPTS / "session" / "idle-manager.py"
         status = subprocess.run(

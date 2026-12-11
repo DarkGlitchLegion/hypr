@@ -31,7 +31,21 @@ def _read(path: str) -> str:
 
 
 # ── Network ─────────────────────────────────────────────────────────────────
-def net_icon() -> str:
+def connected_ethernet() -> tuple[str, str]:
+    out = run(["nmcli", "-t", "-f", "DEVICE,TYPE,STATE", "dev", "status"])
+    for line in out.splitlines():
+        parts = line.split(":", 2)
+        if (len(parts) == 3 and parts[1] == "ethernet"
+                and parts[2].lower().startswith("connected")):
+            connection = run([
+                "nmcli", "-g", "GENERAL.CONNECTION", "device", "show", parts[0],
+            ])
+            return parts[0], connection
+    return "", ""
+
+
+def network_status() -> tuple[str, str, str]:
+    ethernet_device, ethernet_connection = connected_ethernet()
     wifi_enabled = run(["nmcli", "radio", "wifi"]) == "enabled"
     if wifi_enabled:
         out = run(["nmcli", "-t", "-f", "ACTIVE,SIGNAL", "dev", "wifi"])
@@ -43,22 +57,19 @@ def net_icon() -> str:
                 except ValueError:
                     sig = 50
                 if sig >= 75:
-                    return "󰤨"
+                    return "󰤨", ethernet_device, ethernet_connection
                 elif sig >= 50:
-                    return "󰤥"
+                    return "󰤥", ethernet_device, ethernet_connection
                 elif sig >= 25:
-                    return "󰤢"
+                    return "󰤢", ethernet_device, ethernet_connection
                 else:
-                    return "󰤟"
+                    return "󰤟", ethernet_device, ethernet_connection
 
-    # Ethernet?
-    eth = run(["nmcli", "-t", "-f", "TYPE,STATE", "dev"])
-    for line in eth.splitlines():
-        if "ethernet" in line.lower() and "connected" in line.lower():
-            return "󰈀"
+    if ethernet_device:
+        return "󰈀", ethernet_device, ethernet_connection
 
     # Keep radio state separate from whether it currently has an active connection.
-    return "󰤨" if wifi_enabled else "󰤭"
+    return ("󰤨" if wifi_enabled else "󰤭"), ethernet_device, ethernet_connection
 
 
 # ── Audio ────────────────────────────────────────────────────────────────────
@@ -147,7 +158,7 @@ def displayed_notification_count() -> int:
 
 
 # ── Compose ──────────────────────────────────────────────────────────────────
-n_icon = net_icon()
+n_icon, ethernet_device, ethernet_connection = network_status()
 a_icon = audio_icon()
 m_icon = microphone_icon()
 b_icon = battery_icon()
@@ -157,6 +168,8 @@ d_icon = dnd_icon()
 n_count = displayed_notification_count()
 
 parts = [n_icon, a_icon, m_icon, f"{b_icon} {b_pct}".strip()]
+if ethernet_device and n_icon != "󰈀":
+    parts.insert(1, "󰈀")
 if d_icon:
     parts.append(d_icon)
 
@@ -174,6 +187,11 @@ if bats:
 tooltip_parts = [
     "Quick Settings",
     bat_tooltip,
+    (
+        f"Ethernet: Connected · {ethernet_connection} ({ethernet_device})"
+        if ethernet_device and ethernet_connection
+        else f"Ethernet: Connected · {ethernet_device}" if ethernet_device else ""
+    ),
     f"Notifications: {n_count} displayed",
 ]
 tooltip = "\n".join(p for p in tooltip_parts if p)

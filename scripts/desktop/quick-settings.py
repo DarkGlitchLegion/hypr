@@ -181,6 +181,26 @@ def get_brightness() -> int:
 def get_network() -> dict:
     wifi_enabled = run_out(["nmcli", "radio", "wifi"], timeout=3) == "enabled"
     out = run_out(["nmcli", "-t", "-f", "ACTIVE,SSID,SIGNAL", "dev", "wifi"], timeout=3)
+    ethernet = {"connected": False, "device": "", "connection": ""}
+    devices = run_out(
+        ["nmcli", "-t", "-f", "DEVICE,TYPE,STATE", "dev", "status"],
+        timeout=3,
+    )
+    for line in devices.splitlines():
+        parts = line.split(":", 2)
+        if (len(parts) == 3 and parts[1] == "ethernet"
+                and parts[2].lower().startswith("connected")):
+            connection = run_out(
+                ["nmcli", "-g", "GENERAL.CONNECTION", "device", "show", parts[0]],
+                timeout=3,
+            )
+            ethernet = {
+                "connected": True,
+                "device": parts[0],
+                "connection": connection,
+            }
+            break
+
     if wifi_enabled:
         for line in out.splitlines():
             parts = line.split(":")
@@ -192,12 +212,14 @@ def get_network() -> dict:
                     "connected": True,
                     "ssid": ssid,
                     "signal": sig,
+                    "ethernet": ethernet,
                 }
     return {
         "enabled": wifi_enabled,
         "connected": False,
         "ssid": "",
         "signal": "",
+        "ethernet": ethernet,
     }
 
 
@@ -556,6 +578,19 @@ class QuickSettings(Gtk.Window):
         )
         wifi_row.set_tooltip_text("Click switch to toggle • Click label to manage networks")
         parent.pack_start(wifi_row, False, False, 0)
+
+        ethernet = net["ethernet"]
+        ethernet_sub = (
+            f"Connected · {ethernet['connection']} ({ethernet['device']})"
+            if ethernet["connected"] and ethernet["connection"]
+            else f"Connected · {ethernet['device']}" if ethernet["connected"]
+            else "Disconnected"
+        )
+        ethernet_row = self._toggle_row(
+            "󰈀", "Ethernet", ethernet_sub, ethernet["connected"],
+            status_key="ethernet",
+        )
+        parent.pack_start(ethernet_row, False, False, 0)
 
         # Bluetooth row
         if bt["connected"]:
@@ -941,6 +976,17 @@ class QuickSettings(Gtk.Window):
                  else "On · not connected" if data["network"]["enabled"]
                  else "Off"),
                 data["network"]["enabled"],
+            )
+            ethernet = data["network"]["ethernet"]
+            ethernet_text = (
+                f"Connected · {ethernet['connection']} ({ethernet['device']})"
+                if ethernet["connected"] and ethernet["connection"]
+                else f"Connected · {ethernet['device']}" if ethernet["connected"]
+                else "Disconnected"
+            )
+            self._update_row(
+                "ethernet", "󰈀", "Ethernet", ethernet_text,
+                ethernet["connected"],
             )
             bt = data["bluetooth"]
             bt_icon = "󰂱" if bt["connected"] else ("󰂯" if bt["powered"] else "󰂲")
