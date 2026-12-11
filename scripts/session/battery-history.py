@@ -1,0 +1,356 @@
+#!/usr/bin/env python3
+"""Display battery level history and charge/discharge analytics."""
+
+from __future__ import annotations
+
+import datetime as dt
+import sys
+import time
+
+import cairo
+import gi
+
+gi.require_version("Gtk", "3.0")
+gi.require_version("Gdk", "3.0")
+from gi.repository import Gdk, GLib, Gtk
+
+from battery_analytics import (
+    BatteryHistory,
+    PERIOD_DAYS,
+    downsample,
+    period_start,
+    read_batteries,
+    summarize,
+)
+
+
+PERIOD_LABELS = {
+    "day": "24 hours",
+    "week": "7 days",
+    "month": "30 days",
+    "year": "12 months",
+}
+COLORS = {
+    "charging": (0.64, 0.75, 0.55),
+    "discharging": (0.92, 0.72, 0.42),
+    "full": (0.53, 0.72, 0.78),
+    "default": (0.67, 0.67, 0.67),
+}
+CSS = b"""
+window {
+    background-color: #0c0d10;
+    color: #d5d5d5;
+}
+.page-title { color: #ffffff; font-size: 22px; font-weight: 700; }
+.page-subtitle { color: #888888; font-size: 11px; }
+.metric-card {
+    background-color: #17191f;
+    border: 1px solid #25272d;
+    border-radius: 6px;
+    padding: 14px;
+}
+.metric-label { color: #888888; font-size: 10px; }
+.metric-value { color: #eeeeee; font-size: 18px; font-weight: 600; }
+.metric-detail { color: #aaaaaa; font-size: 10px; }
+.chart-panel {
+    background-color: #111216;
+    border: 1px solid #25272d;
+    border-radius: 6px;
+    padding: 12px;
+}
+.chart-title { color: #eeeeee; font-size: 13px; font-weight: 600; }
+.footnote { color: #777777; font-size: 10px; }
+combobox button {
+    background-color: #202126;
+    color: #eeeeee;
+    border: 1px solid #333333;
+    border-radius: 5px;
+}
+"""
+
+
+def format_duration(hours: float | None) -> str:
+    if hours is None:
+        return "Building estimate"
+    minutes = max(0, round(hours * 60))
+    days, minutes = divmod(minutes, 24 * 60)
+    whole_hours, minutes = divmod(minutes, 60)
+    if days:
+        return f"{days}d {whole_hours}h"
+    if whole_hours:
+        return f"{whole_hours}h {minutes}m"
+    return f"{minutes}m"
+
+
+def _apply_style() -> None:
+    provider = Gtk.CssProvider()
+    provider.load_from_data(CSS)
+    screen = Gdk.Screen.get_default()
+    if screen is not None:
+        Gtk.StyleContext.add_provider_for_screen(
+            screen,
+            provider,
+            Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
+        )
+
+
+class BatteryHistoryWindow(Gtk.Window):
+    def __init__(self) -> None:
+        super().__init__(title="Battery History & Analytics")
+        self.set_default_size(920, 660)
+        self.set_size_request(680, 520)
+        self.set_position(Gtk.WindowPosition.CENTER)
+        self.history = BatteryHistory()
+        self.period = "day"
+        self.graph_samples: list[dict[str, object]] = []
+        self.metric_values: dict[str, Gtk.Label] = {}
+        self.metric_details: dict[str, Gtk.Label] = {}
+
+        self._record_current_sample()
+        self._build_ui()
+        self.refresh()
+        GLib.timeout_add_seconds(60, self._refresh_timer)
+
+    def _record_current_sample(self) -> None:
+        self.history.record(read_batteries())
+
+    def _build_ui(self) -> None:
+        page = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=16)
+        page.set_margin_start(22)
+        page.set_margin_end(22)
+        page.set_margin_top(18)
+        page.set_margin_bottom(16)
+        self.add(page)
+
+        header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=12)
+        page.pack_start(header, False, False, 0)
+        title_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=3)
+        header.pack_start(title_box, True, True, 0)
+        title = Gtk.Label(label="Battery history")
+        title.set_xalign(0)
+        title.get_style_context().add_class("page-title")
+        title_box.pack_start(title, False, False, 0)
+        subtitle = Gtk.Label(label="Charge, drain, and session estimates")
+        subtitle.set_xalign(0)
+        subtitle.get_style_context().add_class("page-subtitle")
+        title_box.pack_start(subtitle, False, False, 0)
+
+        self.period_select = Gtk.ComboBoxText()
+        for key in PERIOD_DAYS:
+            self.period_select.append(key, PERIOD_LABELS[key])
+        self.period_select.set_active_id(self.period)
+        self.period_select.connect("changed", self._period_changed)
+        header.pack_end(self.period_select, False, False, 0)
+
+        metrics = Gtk.Grid()
+        metrics.set_column_spacing(10)
+        metrics.set_row_spacing(10)
+        metrics.set_column_homogeneous(True)
+        page.pack_start(metrics, False, False, 0)
+        cards = [
+            ("level", "CURRENT LEVEL"),
+            ("eta", "TIME TO EMPTY / FULL"),
+            ("low", "TIME BELOW 20%"),
+            ("sessions", "AVERAGE SESSION"),
+        ]
+        for index, (key, label_text) in enumerate(cards):
+            card = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+            card.get_style_context().add_class("metric-card")
+            label = Gtk.Label(label=label_text)
+            label.set_xalign(0)
+            label.get_style_context().add_class("metric-label")
+            value = Gtk.Label(label="—")
+            value.set_xalign(0)
+            value.get_style_context().add_class("metric-value")
+            detail = Gtk.Label(label="")
+            detail.set_xalign(0)
+            detail.get_style_context().add_class("metric-detail")
+            card.pack_start(label, False, False, 0)
+            card.pack_start(value, False, False, 0)
+            card.pack_start(detail, False, False, 0)
+            metrics.attach(card, index, 0, 1, 1)
+            self.metric_values[key] = value
+            self.metric_details[key] = detail
+
+        chart_panel = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=10)
+        chart_panel.get_style_context().add_class("chart-panel")
+        page.pack_start(chart_panel, True, True, 0)
+        chart_header = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=10)
+        chart_panel.pack_start(chart_header, False, False, 0)
+        chart_title = Gtk.Label(label="Battery level")
+        chart_title.set_xalign(0)
+        chart_title.get_style_context().add_class("chart-title")
+        chart_header.pack_start(chart_title, True, True, 0)
+        self.chart_range = Gtk.Label(label="")
+        self.chart_range.get_style_context().add_class("page-subtitle")
+        chart_header.pack_end(self.chart_range, False, False, 0)
+
+        legend = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=14)
+        chart_panel.pack_start(legend, False, False, 0)
+        for label_text, color in (
+            ("Charging", "#A3BE8C"),
+            ("Discharging", "#EBCB8B"),
+            ("Full / idle", "#88B8C8"),
+        ):
+            label = Gtk.Label()
+            label.set_markup(f'<span foreground="{color}">●</span> {label_text}')
+            legend.pack_start(label, False, False, 0)
+
+        self.chart = Gtk.DrawingArea()
+        self.chart.set_size_request(-1, 300)
+        self.chart.connect("draw", self._draw_chart)
+        chart_panel.pack_start(self.chart, True, True, 0)
+
+        self.status_line = Gtk.Label(label="")
+        self.status_line.set_xalign(0)
+        self.status_line.get_style_context().add_class("footnote")
+        page.pack_start(self.status_line, False, False, 0)
+
+    def _period_changed(self, selector: Gtk.ComboBoxText) -> None:
+        selected = selector.get_active_id()
+        if selected in PERIOD_DAYS:
+            self.period = selected
+            self.refresh()
+
+    def _refresh_timer(self) -> bool:
+        self._record_current_sample()
+        self.refresh()
+        return True
+
+    def refresh(self) -> None:
+        now = int(time_now())
+        start = period_start(self.period, now)
+        period_samples = self.history.samples(start, now)
+        self.graph_samples = downsample(period_samples)
+        recent = self.history.samples(now - 6 * 60 * 60, now)
+        summary = summarize(period_samples, recent)
+
+        current_percent = summary["current_percent"]
+        current_status = summary["current_status"] or "No battery data"
+        self.metric_values["level"].set_text(
+            f"{current_percent:.0f}%" if current_percent is not None else "No data"
+        )
+        current_power = summary["current_power_w"]
+        power_detail = f" · {current_power:.1f} W" if current_power is not None else ""
+        self.metric_details["level"].set_text(f"{current_status}{power_detail}")
+
+        eta = summary["time_to_empty_hours"]
+        eta_basis = summary["time_to_empty_basis"]
+        eta_label = "Time to empty"
+        if current_status == "Charging":
+            eta = summary["time_to_full_hours"]
+            eta_basis = summary["time_to_full_basis"]
+            eta_label = "Time to full"
+        self.metric_values["eta"].set_text(format_duration(eta))
+        self.metric_details["eta"].set_text(eta_basis or eta_label)
+
+        low_hours = summary["low_battery_hours"]
+        self.metric_values["low"].set_text(format_duration(low_hours))
+        self.metric_details["low"].set_text(f"Observed below {int(20)}% in this period")
+
+        charge_duration = format_duration(summary["average_charge_session_hours"])
+        discharge_duration = format_duration(summary["average_discharge_session_hours"])
+        self.metric_values["sessions"].set_text(charge_duration)
+        self.metric_details["sessions"].set_text(f"Charge average · Drain {discharge_duration}")
+
+        self.chart_range.set_text(
+            f"{dt.datetime.fromtimestamp(start):%d %b %Y} – {dt.datetime.fromtimestamp(now):%d %b %Y}"
+        )
+        self.status_line.set_text(
+            f"{len(self.graph_samples)} plotted samples · one-minute sampling · retained for 1 year"
+            if self.graph_samples
+            else "No battery history for this range. Tracking begins with this login."
+        )
+        self.chart.queue_draw()
+
+    def _draw_chart(self, _widget: Gtk.DrawingArea, context: cairo.Context) -> bool:
+        allocation = self.chart.get_allocation()
+        width = allocation.width
+        height = allocation.height
+        context.set_source_rgb(0.067, 0.071, 0.082)
+        context.paint()
+
+        left, right, top, bottom = 48.0, 16.0, 16.0, 30.0
+        plot_width = max(1.0, width - left - right)
+        plot_height = max(1.0, height - top - bottom)
+        context.select_font_face("JetBrainsMono Nerd Font", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_NORMAL)
+        context.set_font_size(10)
+        context.set_line_width(1)
+
+        for percent in (0, 25, 50, 75, 100):
+            y = top + plot_height * (100 - percent) / 100
+            context.set_source_rgb(0.18, 0.19, 0.21)
+            context.move_to(left, y)
+            context.line_to(width - right, y)
+            context.stroke()
+            context.set_source_rgb(0.52, 0.53, 0.55)
+            context.move_to(4, y + 3)
+            context.show_text(f"{percent:>3}%")
+
+        now = int(time_now())
+        start = period_start(self.period, now)
+        tick_count = 4
+        for index in range(tick_count):
+            fraction = index / (tick_count - 1)
+            timestamp = start + (now - start) * fraction
+            x = left + plot_width * fraction
+            context.set_source_rgb(0.18, 0.19, 0.21)
+            context.move_to(x, top)
+            context.line_to(x, top + plot_height)
+            context.stroke()
+            tick_time = dt.datetime.fromtimestamp(timestamp)
+            date_format = "%H:%M" if self.period == "day" else "%d %b" if self.period != "year" else "%b"
+            label = tick_time.strftime(date_format)
+            context.set_source_rgb(0.52, 0.53, 0.55)
+            context.move_to(max(left, min(width - right - 46, x - 18)), height - 7)
+            context.show_text(label)
+
+        samples = self.graph_samples
+        if not samples:
+            context.set_source_rgb(0.56, 0.56, 0.56)
+            context.set_font_size(12)
+            context.move_to(left + 18, top + plot_height / 2)
+            context.show_text("Battery history will appear after sampling starts")
+            return False
+
+        period_seconds = max(1, now - start)
+        previous: dict[str, object] | None = None
+        for sample in samples:
+            timestamp = int(sample["timestamp"])
+            percent = float(sample["percent"])
+            x = left + plot_width * (timestamp - start) / period_seconds
+            y = top + plot_height * (100 - percent) / 100
+            status = str(sample["status"]).lower()
+            color = COLORS.get(status, COLORS["default"])
+            if previous is not None:
+                previous_time = int(previous["timestamp"])
+                if 0 < timestamp - previous_time <= 180:
+                    previous_x = left + plot_width * (previous_time - start) / period_seconds
+                    previous_y = top + plot_height * (100 - float(previous["percent"])) / 100
+                    context.set_source_rgb(*color)
+                    context.set_line_width(2.2)
+                    context.move_to(previous_x, previous_y)
+                    context.line_to(x, y)
+                    context.stroke()
+            context.set_source_rgb(*color)
+            context.arc(x, y, 2.4, 0, 2 * 3.141592653589793)
+            context.fill()
+            previous = sample
+        return False
+
+
+def time_now() -> float:
+    return time.time()
+
+
+def main() -> int:
+    _apply_style()
+    window = BatteryHistoryWindow()
+    window.connect("destroy", Gtk.main_quit)
+    window.show_all()
+    Gtk.main()
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

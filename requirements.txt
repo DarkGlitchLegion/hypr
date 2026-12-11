@@ -8,4 +8,5 @@ python-dotenv>=1.0
 # Desktop / DBus integration
 dbus-python>=1.3
 PyGObject>=3.42
+pycairo>=1.20
 dbus_next

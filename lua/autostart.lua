@@ -25,6 +25,9 @@ hl.on("hyprland.start", function ()
     -- Battery notifier through SMS notifications
     hl.exec_cmd(scripts .. "/session/battery-notifier.sh")
 
+    -- Sample battery state every minute for local history and analytics.
+    hl.exec_cmd("python3 " .. scripts .. "/session/battery_analytics.py --watch")
+
     -- Detect monitor hotplug events and restore explicitly saved display layouts.
     hl.exec_cmd(scripts .. "/hardware/display-manager.py --watch")
 

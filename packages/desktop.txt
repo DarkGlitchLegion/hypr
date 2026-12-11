@@ -9,4 +9,5 @@ bluez
 thunar
 psutil
 pygobject
+python-cairo
 gtk-layer-shell

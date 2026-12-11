@@ -143,6 +143,7 @@ for p_id, icon, label, desc, color in profiles:
 
 print("<span color='#888888'>── Diagnostics &amp; Power Controls ────────────────────────────────</span>")
 print("<span color='#AAAAAA'><b>󰂑  Battery Diagnostic Report       </b></span> <span color='#333333'>│</span> <span color='#D5D5D5'>Display complete battery health in notification</span>")
+print("<span color='#AAAAAA'><b>󰁹  Battery History &amp; Analytics     </b></span> <span color='#333333'>│</span> <span color='#D5D5D5'>View charge, drain, and session trends</span>")
 print("<span color='#AAAAAA'><b>󰌾  Lock Screen Immediately          </b></span> <span color='#333333'>│</span> <span color='#D5D5D5'>Lock desktop session (Hyprlock)</span>")
 print("<span color='#AAAAAA'><b>󰤄  Suspend System (Sleep)           </b></span> <span color='#333333'>│</span> <span color='#D5D5D5'>Suspend system to RAM</span>")
 EOF
@@ -227,6 +228,9 @@ case "${CHOSEN}" in
         ;;
     *"Battery Diagnostic Report"*)
         show_diagnostic_report
+        ;;
+    *"Battery History"*)
+        python3 "${SCRIPTS}/session/battery-history.py" &
         ;;
     *"Lock Screen"*)
         hyprlock -c "${HOME}/.config/hypr/hyprlock/hyprlock.conf" &

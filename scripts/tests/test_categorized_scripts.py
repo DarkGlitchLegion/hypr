@@ -21,6 +21,16 @@ SCRIPTS = ROOT / "scripts"
 CATEGORIES = ("core", "desktop", "hardware", "session", "clipboard", "wallpaper")
 
 
+def load_battery_analytics():
+    script = SCRIPTS / "session" / "battery_analytics.py"
+    spec = importlib.util.spec_from_file_location("battery_analytics", script)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"Could not load {script}")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 class CategorizedScriptTests(unittest.TestCase):
     def test_every_script_is_in_a_category(self) -> None:
         root_scripts = [
@@ -92,6 +102,157 @@ class CategorizedScriptTests(unittest.TestCase):
             "idle_inhibited": True,
         })
         self.assertIn("apps: 1", summary)
+
+    def test_battery_sysfs_reader_handles_energy_and_charge_units(self) -> None:
+        analytics = load_battery_analytics()
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            batteries = {
+                "BAT0": {
+                    "type": "Battery", "capacity": "50", "status": "Discharging",
+                    "energy_now": "30000000", "energy_full": "60000000", "power_now": "15000000",
+                },
+                "BAT1": {
+                    "type": "Battery", "capacity": "75", "status": "Charging",
+                    "charge_now": "5000000", "charge_full": "10000000", "voltage_now": "12000000",
+                    "current_now": "1000000",
+                },
+                "AC": {"type": "Mains", "status": "Online"},
+            }
+            for name, fields in batteries.items():
+                device = root / name
+                device.mkdir()
+                for field, value in fields.items():
+                    (device / field).write_text(value, encoding="ascii")
+
+            samples = analytics.read_batteries(root)
+
+        self.assertEqual([sample["battery"] for sample in samples], ["BAT0", "BAT1"])
+        self.assertEqual(samples[0]["energy_wh"], 30)
+        self.assertEqual(samples[0]["full_wh"], 60)
+        self.assertEqual(samples[0]["power_w"], 15)
+        self.assertEqual(samples[1]["energy_wh"], 60)
+        self.assertEqual(samples[1]["full_wh"], 120)
+        self.assertEqual(samples[1]["power_w"], 12)
+
+    def test_battery_history_aggregates_and_prunes_old_samples(self) -> None:
+        analytics = load_battery_analytics()
+        with tempfile.TemporaryDirectory() as directory:
+            history = analytics.BatteryHistory(Path(directory) / "history.sqlite3")
+            old_time = 1_000
+            current_time = old_time + analytics.RETENTION_SECONDS + 1
+            history.record([
+                {"battery": "BAT0", "percent": 50, "status": "Discharging", "energy_wh": 25, "full_wh": 50, "power_w": 10},
+                {"battery": "BAT1", "percent": 100, "status": "Full", "energy_wh": 20, "full_wh": 20, "power_w": 0},
+            ], old_time)
+            history.record([
+                {"battery": "BAT0", "percent": 40, "status": "Discharging", "energy_wh": 20, "full_wh": 50, "power_w": 8},
+                {"battery": "BAT1", "percent": 90, "status": "Discharging", "energy_wh": 18, "full_wh": 20, "power_w": 2},
+            ], current_time)
+            history.prune(current_time)
+            samples = history.samples(0)
+
+        self.assertEqual(len(samples), 1)
+        self.assertEqual(samples[0]["timestamp"], current_time)
+        self.assertAlmostEqual(samples[0]["percent"], (40 * 50 + 90 * 20) / 70)
+        self.assertEqual(samples[0]["energy_wh"], 38)
+        self.assertEqual(samples[0]["status"], "Discharging")
+
+    def test_battery_analytics_calculates_low_time_sessions_and_empty_estimate(self) -> None:
+        analytics = load_battery_analytics()
+        samples = [
+            {"timestamp": 1000, "percent": 19, "status": "Discharging", "energy_wh": 19, "full_wh": 50, "power_w": 60},
+            {"timestamp": 1060, "percent": 18, "status": "Discharging", "energy_wh": 18, "full_wh": 50, "power_w": 60},
+            {"timestamp": 1120, "percent": 17, "status": "Discharging", "energy_wh": 17, "full_wh": 50, "power_w": 60},
+        ]
+
+        summary = analytics.summarize(samples)
+
+        self.assertAlmostEqual(summary["low_battery_hours"], 2 / 60)
+        self.assertEqual(summary["discharge_session_count"], 1)
+        self.assertAlmostEqual(summary["average_discharge_session_hours"], 120 / 3600)
+        self.assertAlmostEqual(summary["time_to_empty_hours"], 17 / 60)
+        self.assertEqual(summary["time_to_empty_basis"], "Measured energy trend")
+
+    def test_battery_analytics_estimates_charge_time_and_ignores_long_gaps(self) -> None:
+        analytics = load_battery_analytics()
+        charging = [
+            {"timestamp": 1000, "percent": 40, "status": "Charging", "energy_wh": 20, "full_wh": 50, "power_w": 30},
+            {"timestamp": 1060, "percent": 41, "status": "Charging", "energy_wh": 21, "full_wh": 50, "power_w": 30},
+            {"timestamp": 1120, "percent": 42, "status": "Charging", "energy_wh": 22, "full_wh": 50, "power_w": 30},
+        ]
+        charge_summary = analytics.summarize(charging)
+        self.assertAlmostEqual(charge_summary["time_to_full_hours"], 28 / 60)
+        self.assertEqual(charge_summary["time_to_full_basis"], "Measured energy trend")
+        self.assertEqual(charge_summary["charge_session_count"], 1)
+
+        separated = [
+            charging[0],
+            charging[1],
+            {**charging[2], "timestamp": 5000},
+        ]
+        gap_summary = analytics.summarize(separated)
+        self.assertIsNone(gap_summary["time_to_full_hours"])
+        self.assertEqual(gap_summary["charge_session_count"], 1)
+
+        interrupted = [
+            charging[0],
+            charging[1],
+            {**charging[1], "timestamp": 1120, "status": "Full"},
+            {**charging[2], "timestamp": 1180},
+        ]
+        interrupted_summary = analytics.summarize(interrupted)
+        self.assertIsNone(interrupted_summary["time_to_full_hours"])
+
+    def test_battery_summary_keeps_last_level_without_recent_samples(self) -> None:
+        analytics = load_battery_analytics()
+        old_sample = {
+            "timestamp": 1000, "percent": 63, "status": "Discharging",
+            "energy_wh": 31.5, "full_wh": 50, "power_w": 12,
+        }
+        summary = analytics.summarize([old_sample], [])
+        self.assertEqual(summary["current_percent"], 63)
+        self.assertEqual(summary["current_status"], "Discharging")
+        self.assertIsNone(summary["time_to_empty_hours"])
+
+    def test_battery_eta_labels_percentage_only_data_as_estimated(self) -> None:
+        analytics = load_battery_analytics()
+        samples = [
+            {"timestamp": 1000, "percent": 40, "status": "Discharging", "energy_wh": None, "full_wh": None, "power_w": None},
+            {"timestamp": 1060, "percent": 39, "status": "Discharging", "energy_wh": None, "full_wh": None, "power_w": None},
+            {"timestamp": 1120, "percent": 38, "status": "Discharging", "energy_wh": None, "full_wh": None, "power_w": None},
+        ]
+
+        summary = analytics.summarize(samples)
+
+        self.assertAlmostEqual(summary["time_to_empty_hours"], 38 / 60)
+        self.assertEqual(summary["time_to_empty_basis"], "Estimated from charge percentage")
+
+    def test_battery_period_helpers_validate_ranges_and_downsample(self) -> None:
+        analytics = load_battery_analytics()
+        self.assertEqual(analytics.period_start("day", now=100_000), 13_600)
+        with self.assertRaises(ValueError):
+            analytics.period_start("decade", now=100_000)
+        samples = [{"timestamp": index} for index in range(1000)]
+        reduced = analytics.downsample(samples, 100)
+        self.assertLessEqual(len(reduced), 100)
+        self.assertEqual(reduced[0]["timestamp"], 0)
+        self.assertEqual(reduced[-1]["timestamp"], 999)
+
+    def test_battery_history_is_wired_into_desktop(self) -> None:
+        autostart = (ROOT / "lua" / "autostart.lua").read_text(encoding="utf-8")
+        keybinds = (ROOT / "lua" / "keybinds.lua").read_text(encoding="utf-8")
+        power_menu = (SCRIPTS / "session" / "power-profile-menu.sh").read_text(encoding="utf-8")
+        requirements = (ROOT / "requirements.txt").read_text(encoding="utf-8")
+        desktop_packages = (ROOT / "packages" / "desktop.txt").read_text(encoding="utf-8")
+
+        self.assertIn("battery_analytics.py --watch", autostart)
+        self.assertIn('mainMod .. " + CTRL + B"', keybinds)
+        self.assertIn("battery-history.py", keybinds)
+        self.assertIn("Battery History &amp; Analytics", power_menu)
+        self.assertIn('"Battery History"', power_menu)
+        self.assertIn("pycairo>=", requirements)
+        self.assertIn("python-cairo", desktop_packages)
 
     def test_office_thumbnail_renderer_is_configured(self) -> None:
         renderer = SCRIPTS / "desktop" / "office-thumbnailer.sh"
