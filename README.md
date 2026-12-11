@@ -166,18 +166,18 @@ Volume, microphone, and brightness hotkeys show Dunst notifications and refresh 
 * **Hotkey**: <kbd>Super</kbd> + <kbd>C</kbd> or <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Space</kbd>
 * **Script**: `~/.config/hypr/scripts/desktop/control-center.sh`
 * **What it does**: Provides a centralized keyboard dashboard for the entire desktop.
-  * **Rice Health & Diagnostics** is available under System & Performance. It checks Hyprland config/IPC, display watcher count, active monitor geometry for overlaps, workspace state, saved external workspace preference, and commands used by rice features. Choose **Refresh diagnostics** to re-query live state.
-  * **Categorized Submenus**:
-    * `󰒓 System & Performance`: Rice health diagnostics, process monitor (`btop`), power center, disk usage, desktop/bar reload.
-    * `󰤨 Hardware & Connectivity`: Wi-Fi, Bluetooth, PipeWire audio switcher, battery diagnostics.
-    * `󰍹 Display & Personalization`: Wallpaper selector, GTK theme synchronization, display info.
-    * `󰲋 Developer & Workstation`: VS Code, Kitty, Lazygit, tools folder, CMatrix.
-    * `󰅇 Productivity & Capture`: Clipboard history, screenshot suite, shortcuts cheatsheet.
-    * `󰐥 Session & Power`: Lock screen (Hyprlock), suspend, reboot, poweroff, logout.
-  * **Direct Fuzzy Search**: You don't need to navigate submenus—simply type keywords like `wifi`, `audio`, `btop`, `lock`, or `screenshot` to trigger actions immediately from the first screen.
+  * **Category-first navigation** keeps the first screen to six choices, with each setting in one submenu:
+    * `󰤨 Devices & Connectivity`: Wi-Fi, Bluetooth, PipeWire audio, volume, and microphone controls.
+    * `󰍹 Display & Appearance`: Display Manager, brightness, wallpapers, and GTK theme.
+    * `󰐥 Workspace & Session`: Session presets, idle settings, notifications, lock, suspend, and power actions.
+    * `󰅇 Productivity & Capture`: Clipboard history, screenshots, and keyboard shortcut references.
+    * `󰲋 Apps & Work`: Application launcher, terminal, browser, file manager, and development tools.
+    * `󰒓 System & Maintenance`: Power profiles, storage, desktop reload, diagnostics, snapshots, tests, and recovery.
+  * **Search and navigation**: Select a category, then type to filter its settings. Use **Back to Control Center** to return to the categories; **Escape** closes the menu.
+  * **Rice Health & Diagnostics** is under **System & Maintenance**. It checks Hyprland config/IPC, display watcher count, active monitor geometry for overlaps, workspace state, saved external workspace preference, and commands used by rice features. Choose **Refresh diagnostics** to re-query live state.
 
   ### Maintenance Center
-  * **Open**: Control Center → **Maintenance Center**. The Rice Diagnostics view is also reachable from System & Performance.
+  * **Open**: Control Center → **System & Maintenance**, then select a maintenance action.
   * **CLI**: Run `~/.config/hypr/scripts/rice doctor`, `doctor --full`, `doctor --module audio`, `validate`, `dependencies --full`, `reload`, or `test`.
   * **Reports**: `rice doctor --report` writes a timestamped report under `~/.local/state/hypr-rice/reports/`; `rice doctor --report PATH` chooses a destination.
   * **Safe repairs**: `rice doctor --fix` offers only a confirmed status refresh for Waybar. It does not edit configs, install packages, or restart services.

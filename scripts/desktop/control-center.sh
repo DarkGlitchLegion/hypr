@@ -32,32 +32,12 @@ run_rice_terminal() {
 # ---------------------------------------------------------------------
 show_main_hub() {
     cat << 'EOF'
-<span color="#AAAAAA"><b>󰒓  [Category] System &amp; Performance      </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Processes, power, storage, desktop reload</span>
-<span color="#AAAAAA"><b>󰤨  [Category] Hardware &amp; Connectivity    </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Wi-Fi, Bluetooth, PipeWire audio, battery</span>
-<span color="#AAAAAA"><b>󰍹  [Category] Display &amp; Personalization  </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Wallpapers, GTK theme synchronization</span>
-<span color="#AAAAAA"><b>󰲋  [Category] Developer &amp; Workstation    </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Code editors, git, pentest suites, terminals</span>
-<span color="#AAAAAA"><b>󰅇  [Category] Productivity &amp; Capture     </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Clipboard manager, screenshot suite, shortcuts</span>
-<span color="#AAAAAA"><b>󰐥  [Category] Session &amp; Power            </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Lock screen, suspend, reboot, shutdown</span>
-<span color="#AAAAAA"><b>󰒓  [Category] Maintenance                </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Diagnostics, snapshots, tests, logs, validation</span>
-<span color="#888888">── Quick Actions ─────────────────────────────────────────────────────────────</span>
-<span color="#AAAAAA"><b>󰄲  Application Launcher                  </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Search and launch desktop applications</span>
-<span color="#AAAAAA"><b>󰞷  Terminal (Kitty)                      </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Open Kitty terminal emulator</span>
-<span color="#AAAAAA"><b>󰍹  Display Manager                       </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Manage connected displays and layouts</span>
-<span color="#AAAAAA"><b>󰃠  Screen Timeout / Idle Management      </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Timeout profiles, actions, and temporary keep-awake</span>
-<span color="#AAAAAA"><b>󰐥  Session &amp; Workspace Presets           </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Save or restore displays, workspaces, apps, DND, and idle settings</span>
-<span color="#AAAAAA"><b>󰒓  Maintenance Center                    </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Inspect, validate, back up, and test the rice</span>
-<span color="#AAAAAA"><b>󰉋  File Manager (Thunar)                 </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Browse local files and storage</span>
-<span color="#AAAAAA"><b>󰈹  Web Browser (Firefox)                 </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Launch default web browser</span>
-<span color="#AAAAAA"><b>󰤨  Wi-Fi Network Manager                 </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Scan, connect, and manage Wi-Fi</span>
-<span color="#AAAAAA"><b>󰂯  Bluetooth Device Manager              </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Pair and connect Bluetooth peripherals</span>
-<span color="#AAAAAA"><b>󰕾  PipeWire Audio Control Center         </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Outputs, volume, microphones, HDMI auto-switch</span>
-<span color="#AAAAAA"><b>󰓅  Power Profiles &amp; Battery Center       </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Switch power profiles &amp; check battery</span>
-<span color="#AAAAAA"><b>󰸉  Wallpaper Selector                    </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Select wallpaper with live preview</span>
-<span color="#AAAAAA"><b>󰅇  Clipboard History Manager             </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Search and paste clipboard history</span>
-<span color="#AAAAAA"><b>󰹑  Take Screenshot (Region)              </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Select area to capture to clipboard/file</span>
-<span color="#AAAAAA"><b>󰌌  Keybindings Reference                 </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Search keyboard shortcuts</span>
-<span color="#AAAAAA"><b>󰑓  Reload Hyprland Desktop               </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Validate and reload; leave Waybar running</span>
-<span color="#AAAAAA"><b>󰌾  Lock Screen Immediately               </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Lock screen via Hyprlock</span>
+<span color="#AAAAAA"><b>󰤨  [Category] Devices &amp; Connectivity    </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Wi-Fi, Bluetooth, audio, volume, microphone</span>
+<span color="#AAAAAA"><b>󰍹  [Category] Display &amp; Appearance      </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Monitors, brightness, wallpaper, GTK theme</span>
+<span color="#AAAAAA"><b>󰐥  [Category] Workspace &amp; Session       </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Workspaces, idle, notifications, lock, power</span>
+<span color="#AAAAAA"><b>󰅇  [Category] Productivity &amp; Capture     </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Clipboard, screenshots, keyboard shortcuts</span>
+<span color="#AAAAAA"><b>󰲋  [Category] Apps &amp; Work               </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Launchers, terminal, browser, development tools</span>
+<span color="#AAAAAA"><b>󰒓  [Category] System &amp; Maintenance       </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Power profiles, storage, diagnostics, recovery</span>
 EOF
 }
 
@@ -72,23 +52,13 @@ show_system_menu() {
 <span color="#AAAAAA"><b>󰋊  Disk Usage &amp; Storage Overview         </b></span> <span color="#333333">│</span> <span color="#D5D5D5">View local filesystem storage in terminal</span>
 <span color="#AAAAAA"><b>󰑓  Restart Bar                           </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Reload the selected status bar</span>
 <span color="#AAAAAA"><b>󰑓  Reload Hyprland Desktop               </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Validate and reload; leave Waybar running</span>
-<span color="#AAAAAA"><b>󰒓  Maintenance Center                    </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Diagnostics, snapshots, tests, logs</span>
 <span color="#AAAAAA"><b>󰒓  Hyprland Config Directory             </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Open ~/.config/hypr in Kitty</span>
-EOF
-}
-
-# ---------------------------------------------------------------------
-# Submenu: Maintenance
-# ---------------------------------------------------------------------
-show_maintenance_menu() {
-    cat << 'EOF'
-<span color="#EBCB8B"><b>󰌍  [Back to Control Center]              </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Return to top-level menu</span>
-<span color="#AAAAAA"><b>󰒓  Rice Diagnostics                      </b></span> <span color="#333333">│</span> <span color="#D5D5D5">System, modules, dependencies, and health</span>
+<span color="#AAAAAA"><b>󰒓  Rice Diagnostics                      </b></span> <span color="#333333">│</span> <span color="#D5D5D5">System health, modules, dependencies</span>
 <span color="#AAAAAA"><b>󰗼  Configuration Snapshots               </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Create, compare, and safely restore backups</span>
 <span color="#AAAAAA"><b>󰑓  Regression Tests                      </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Run repeatable unit tests</span>
 <span color="#AAAAAA"><b>󰂚  Logs &amp; Activity                      </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Search, filter, export, or clear events</span>
 <span color="#AAAAAA"><b>󰒓  Dependency Checker                    </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Show required and optional tools</span>
-<span color="#AAAAAA"><b>󰑓  Validate Configuration                </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Check Hyprland, Lua, shell, Python, and Waybar syntax</span>
+<span color="#AAAAAA"><b>󰑓  Validate Configuration                </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Check configuration syntax and references</span>
 <span color="#AAAAAA"><b>󰑓  Safe Recovery &amp; Repair               </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Offer explicitly confirmed safe refreshes</span>
 EOF
 }
@@ -102,7 +72,6 @@ show_hardware_menu() {
 <span color="#AAAAAA"><b>󰤨  Wi-Fi Network Manager                 </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Scan, connect, and disconnect networks</span>
 <span color="#AAAAAA"><b>󰂯  Bluetooth Device Manager              </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Pair and manage Bluetooth connections</span>
 <span color="#AAAAAA"><b>󰕾  PipeWire Audio Control Center         </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Outputs, volume, microphones, HDMI auto-switch</span>
-<span color="#AAAAAA"><b>󰓅  Power Profiles &amp; Battery Center       </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Battery health &amp; CPU power throttling</span>
 <span color="#AAAAAA"><b>󰝟  Toggle Audio Mute                     </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Mute or unmute default output sink</span>
 <span color="#AAAAAA"><b>󰍭  Toggle Microphone Mute                </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Mute or unmute default microphone</span>
 <span color="#AAAAAA"><b>󰒓  Advanced Mixer (Pavucontrol)          </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Open full GTK audio control panel</span>
@@ -115,10 +84,9 @@ EOF
 show_display_menu() {
     cat << 'EOF'
 <span color="#EBCB8B"><b>󰌍  [Back to Control Center]              </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Return to top-level menu</span>
+<span color="#AAAAAA"><b>󰍹  Display Manager                       </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Manage layouts, resolution, scale, and orientation</span>
 <span color="#AAAAAA"><b>󰸉  Wallpaper Selector                    </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Browse and switch desktop wallpapers</span>
 <span color="#AAAAAA"><b>󰔎  Synchronize GTK Dark Theme            </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Re-apply Adwaita-dark and icon tokens</span>
-<span color="#AAAAAA"><b>󰍹  Display Manager                       </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Manage layouts, resolution, scale, and orientation</span>
-<span color="#AAAAAA"><b>󰐥  Session &amp; Workspace Presets           </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Save or restore displays, workspaces, apps, DND, and idle settings</span>
 <span color="#AAAAAA"><b>󰃠  Set Brightness to 100% (Maximum)      </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Maximize panel backlight</span>
 <span color="#AAAAAA"><b>󰃟  Set Brightness to 50%  (Balanced)     </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Set backlight to 50%</span>
 <span color="#AAAAAA"><b>󰃞  Set Brightness to 10%  (Minimum)      </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Minimize backlight for dark environments</span>
@@ -131,6 +99,7 @@ EOF
 show_dev_menu() {
     cat << 'EOF'
 <span color="#EBCB8B"><b>󰌍  [Back to Control Center]              </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Return to top-level menu</span>
+<span color="#AAAAAA"><b>󰄲  Application Launcher                  </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Search and launch installed applications</span>
 <span color="#AAAAAA"><b>󰞷  Open Terminal (Kitty)                 </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Spawn primary GPU-accelerated terminal</span>
 <span color="#AAAAAA"><b>󰨞  Visual Studio Code                    </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Launch code editor</span>
 <span color="#AAAAAA"><b>󰊢  Git TUI (Lazygit)                     </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Launch Lazygit in floating terminal</span>
@@ -154,8 +123,6 @@ show_capture_menu() {
 <span color="#AAAAAA"><b>󰹑  Screenshot Menu                       </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Open full capture options menu</span>
 <span color="#AAAAAA"><b>󰌌  Keybindings Reference (Rofi)          </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Searchable modal shortcut reference</span>
 <span color="#AAAAAA"><b>󰌌  Keybindings Cheatsheet (Window)       </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Floating terminal cheatsheet</span>
-<span color="#AAAAAA"><b>󰂚  Toggle Do Not Disturb                 </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Pause or unpause desktop notifications</span>
-<span color="#AAAAAA"><b>󰍡  Notification History                  </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Browse past notifications</span>
 EOF
 }
 
@@ -165,9 +132,12 @@ EOF
 show_session_menu() {
     cat << 'EOF'
 <span color="#EBCB8B"><b>󰌍  [Back to Control Center]              </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Return to top-level menu</span>
+<span color="#AAAAAA"><b>󰐥  Session &amp; Workspace Presets           </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Save or restore displays, workspaces, apps, DND, and idle settings</span>
+<span color="#AAAAAA"><b>󰃠  Screen Timeout / Idle Management      </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Timeout profiles, actions, and temporary keep-awake</span>
+<span color="#AAAAAA"><b>󰂚  Toggle Do Not Disturb                 </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Pause or unpause desktop notifications</span>
+<span color="#AAAAAA"><b>󰍡  Notification History                  </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Browse past notifications</span>
 <span color="#AAAAAA"><b>󰌾  Lock Screen                           </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Lock screen immediately (Hyprlock)</span>
 <span color="#AAAAAA"><b>󰤄  Suspend System (Sleep)                </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Suspend to RAM</span>
-<span color="#AAAAAA"><b>󰑓  Reload Hyprland Desktop               </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Refresh Hyprland and Waybar</span>
 <span color="#AAAAAA"><b>󰍃  Log Out                               </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Exit Hyprland graphical session</span>
 <span color="#AAAAAA"><b>󰜉  Reboot System                         </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Restart the computer</span>
 <span color="#BF616A"><b>󰐥  Shutdown System                       </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Power off the computer</span>
@@ -184,23 +154,20 @@ handle_action() {
         *"[Category] System"*)
             run_menu "system"
             ;;
-        *"[Category] Hardware"*)
+        *"[Category] Devices"*)
             run_menu "hardware"
             ;;
         *"[Category] Display"*)
             run_menu "display"
             ;;
-        *"[Category] Developer"*)
+        *"[Category] Apps"*)
             run_menu "dev"
             ;;
         *"[Category] Productivity"*)
             run_menu "capture"
             ;;
-        *"[Category] Session"*)
+        *"[Category] Workspace"*)
             run_menu "session"
-            ;;
-        *"[Category] Maintenance"*|*"Maintenance Center"*)
-            run_menu "maintenance"
             ;;
         *"[Back to Control Center]"*)
             run_menu "main"
@@ -241,9 +208,6 @@ handle_action() {
         *"Session Presets"*|*"Session &amp; Workspace Presets"*|*"Session & Workspace Presets"*)
             "${SESSION_SCRIPTS}/session-presets.py" &
             ;;
-        *"Rice Health & Diagnostics"*|*"Rice Health &amp; Diagnostics"*)
-            "${SCRIPTS}/rice" doctor --ui &
-            ;;
         *"File Manager"*)
             thunar &
             ;;
@@ -259,13 +223,13 @@ handle_action() {
         *"PipeWire Audio Control Center"*)
             "${HARDWARE_SCRIPTS}/audio-menu.sh" &
             ;;
-        *"Power Profiles & Battery Center"*)
+        *"Power Profiles"*)
             "${SESSION_SCRIPTS}/power-profile-menu.sh" &
             ;;
         *"Process Monitor"*)
             kitty --class btop --title btop --config "${KITTY_CONF}" -e btop &
             ;;
-        *"Disk Usage & Storage"*)
+        *"Disk Usage"*)
             kitty --config "${KITTY_CONF}" -e sh -c "df -hT --exclude-type=tmpfs --exclude-type=devtmpfs; echo ''; read -p 'Press Enter to close...' -r" &
             ;;
         *"Wallpaper Selector"*)
@@ -376,31 +340,27 @@ run_menu() {
 
     case "${target}" in
         system)
-            prompt="󰒓  System"
+            prompt="󰒓  System & Maintenance"
             generator="show_system_menu"
             ;;
-        maintenance)
-            prompt="󰒓  Maintenance"
-            generator="show_maintenance_menu"
-            ;;
         hardware)
-            prompt="󰤨  Hardware"
+            prompt="󰤨  Devices & Connectivity"
             generator="show_hardware_menu"
             ;;
         display)
-            prompt="󰍹  Display"
+            prompt="󰍹  Display & Appearance"
             generator="show_display_menu"
             ;;
         dev)
-            prompt="󰲋  Developer"
+            prompt="󰲋  Apps & Work"
             generator="show_dev_menu"
             ;;
         capture)
-            prompt="󰅇  Capture"
+            prompt="󰅇  Productivity & Capture"
             generator="show_capture_menu"
             ;;
         session)
-            prompt="󰐥  Session"
+            prompt="󰐥  Workspace & Session"
             generator="show_session_menu"
             ;;
         *)
@@ -417,4 +377,6 @@ run_menu() {
     fi
 }
 
-run_menu "$1"
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+    run_menu "$1"
+fi

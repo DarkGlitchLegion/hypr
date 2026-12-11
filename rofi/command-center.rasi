@@ -65,12 +65,12 @@ prompt {
 entry {
     text-color:        @fg;
     font:              "JetBrainsMono Nerd Font 10.5";
-    placeholder:       "Search command or action (e.g. terminal, wallpaper, reload)...";
+    placeholder:       "Choose a category or filter its settings...";
     placeholder-color: @fg-dim;
 }
 
 listview {
-    lines:        10;
+    lines:        8;
     columns:      1;
     spacing:      5px;
     scrollbar:    true;
@@ -110,6 +110,7 @@ footer {
 }
 
 footer-text {
+    content:          "Type to filter  │  Enter: Select  │  Back: Categories  │  Esc: Close";
     font:             "JetBrainsMono Nerd Font 9";
     text-color:       @fg-dim;
     horizontal-align: 0.5;

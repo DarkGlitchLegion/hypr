@@ -229,6 +229,65 @@ select_wifi_device
         self.assertIn('hl.bind(mainMod .. " + C"', keybinds)
         self.assertIn('controlCenter = configDir .. "/scripts/desktop/control-center.sh"', hyprland)
 
+    def test_control_center_hub_is_category_first(self) -> None:
+        environment = os.environ.copy()
+        environment["CONTROL_CENTER"] = str(SCRIPTS / "desktop" / "control-center.sh")
+        result = subprocess.run(
+            ["bash", "-c", 'source "$CONTROL_CENTER"; show_main_hub'],
+            env=environment,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        rows = result.stdout.splitlines()
+        self.assertEqual(len(rows), 6)
+        self.assertTrue(all("[Category]" in row for row in rows))
+        self.assertNotIn("Quick Actions", result.stdout)
+        self.assertIn("Apps &amp; Work", result.stdout)
+        self.assertIn("Workspace &amp; Session", result.stdout)
+
+    def test_control_center_settings_have_one_canonical_menu(self) -> None:
+        environment = os.environ.copy()
+        environment["CONTROL_CENTER"] = str(SCRIPTS / "desktop" / "control-center.sh")
+        menus = "show_hardware_menu; show_display_menu; show_session_menu; show_capture_menu; show_dev_menu; show_system_menu"
+        result = subprocess.run(
+            ["bash", "-c", f'source "$CONTROL_CENTER"; {menus}'],
+            env=environment,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        for label in (
+            "Power Profiles &amp; Battery Center",
+            "Session &amp; Workspace Presets",
+            "Toggle Do Not Disturb",
+            "Notification History",
+            "Configuration Snapshots",
+            "Wallpaper Selector",
+        ):
+            with self.subTest(label=label):
+                self.assertEqual(result.stdout.count(label), 1)
+
+    def test_control_center_categories_route_to_their_submenus(self) -> None:
+        environment = os.environ.copy()
+        environment["CONTROL_CENTER"] = str(SCRIPTS / "desktop" / "control-center.sh")
+        script = r'''
+source "$CONTROL_CENTER"
+run_menu() { printf '%s\n' "$1"; }
+while IFS= read -r row; do handle_action "$row"; done < <(show_main_hub)
+'''
+        result = subprocess.run(
+            ["bash", "-c", script],
+            env=environment,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        self.assertEqual(
+            result.stdout.splitlines(),
+            ["hardware", "display", "session", "capture", "dev", "system"],
+        )
+
     def test_bar_launcher_defaults_to_waybar(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
