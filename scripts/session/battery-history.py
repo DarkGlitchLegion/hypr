@@ -385,6 +385,8 @@ def draw_smooth_segment(
         context.move_to(x, y)
         context.rel_line_to(0.01, 0)
         context.stroke()
+        context.arc(x, y, 3.5, 0, 2 * 3.141592653589793)
+        context.fill()
         return
 
     context.move_to(points[0][0], points[0][1])
@@ -401,6 +403,11 @@ def draw_smooth_segment(
             current[1],
         )
     context.stroke()
+
+    context.set_source_rgb(*color)
+    for x, y, _status in points:
+        context.arc(x, y, 3.5, 0, 2 * 3.141592653589793)
+        context.fill()
 
 
 def time_now() -> float:
