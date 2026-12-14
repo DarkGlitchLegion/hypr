@@ -153,6 +153,22 @@ Root-level compatibility symlinks preserve established paths for legacy configs,
 * **Persisted settings**: Display profiles/preferences, idle settings, session presets, and the saved wallpaper path are in `state/`. Root-level compatibility symlinks keep older references working.
 * **Validation**: Run `scripts/rice validate` for config references and syntax checks, or `scripts/rice doctor --full` for broader diagnostics.
 
+### Feature ownership map
+Use one implementation as the owner of a feature; keybindings, Waybar, and menus should call that implementation instead of duplicating its behavior.
+
+| Area | Behavior owner | Entry points and saved state |
+| --- | --- | --- |
+| Compositor appearance, animation, window rules, monitors | `lua/appearance.lua`, `lua/animations.lua`, `lua/rules.lua`, `lua/monitors.lua` | Loaded by `hyprland.lua`; reference configs under `hyprland/legacy/` are inactive |
+| Keyboard shortcuts | `lua/keybinds.lua` | The two keybinding reference UIs in `scripts/desktop/keybindings-menu.sh` and `scripts/desktop/keybindings-window.sh` repeat shortcut descriptions by hand; update them alongside the Lua bindings |
+| Waybar and Quick Controls | `waybar/config.jsonc`, `scripts/desktop/quick-settings.py` | Status formatting lives in `scripts/desktop/quick-settings-status.py`; CSS in `waybar/style.css` |
+| Displays | `scripts/hardware/display-manager.py` | Keybindings, Control Center, and session presets; preferences in `state/display-preferences.json` and `state/display-profiles.json` |
+| Audio | `scripts/hardware/audio-menu.sh`, `scripts/hardware/audio-manager.py` | Quick Controls and keybindings; audio device actions live in the manager/menu scripts |
+| Idle and session presets | `scripts/session/idle-manager.py`, `scripts/session/session-presets.py` | Control Center; settings and presets in `state/idle-settings.json` and `state/session-presets.json` |
+| Wallpapers | `scripts/wallpaper/` | Selector and restore entry points; current selection in `state/current_wallpaper` |
+| Diagnostics and recovery | `scripts/core/rice_maintenance.py` via `scripts/rice` | `rice validate`, `rice doctor`, snapshots, and activity logging |
+
+When changing a feature, start at its behavior owner, then update callers or documentation as needed. Before removing a legacy file or compatibility symlink, search the repo for references and preserve any installer, snapshot, or migration behavior that still uses it.
+
 ### Waybar and Quick Controls
 Waybar is the active Hyprland bar and is the enforced default for new sessions. Clicking its status cluster opens the GTK layer-shell Quick Controls panel, with interactive Wi-Fi, Bluetooth, audio, brightness, DND, power-profile, battery, and system-monitor controls. <kbd>Super</kbd> + <kbd>C</kbd> or <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Space</kbd> opens the Rofi command center; <kbd>Super</kbd> + <kbd>K</kbd> opens the Rofi keybindings menu; <kbd>Super</kbd> + <kbd>Space</kbd> opens the Rofi application launcher. Network, audio, display, idle, wallpaper, clipboard, notification, and power utilities use their native Waybar/Rofi integrations.
 

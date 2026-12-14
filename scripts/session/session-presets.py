@@ -19,7 +19,7 @@ from typing import Any
 CONFIG = Path(os.environ.get("XDG_CONFIG_HOME", Path.home() / ".config")) / "hypr"
 DISPLAY_MANAGER = CONFIG / "scripts" / "hardware" / "display-manager.py"
 PRESETS_FILE = CONFIG / "state" / "session-presets.json"
-IDLE_MANAGER = CONFIG / "scripts" / "idle-manager.py"
+IDLE_MANAGER = CONFIG / "scripts" / "session" / "idle-manager.py"
 RUNTIME_DIR = Path(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}"))
 RUNTIME_STATE = RUNTIME_DIR / "hypr-session-preset.json"
 DISPLAY = runpy.run_path(str(DISPLAY_MANAGER))

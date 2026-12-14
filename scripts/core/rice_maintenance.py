@@ -296,7 +296,7 @@ def build_diagnostics(*, full: bool = False, module: str | None = None) -> list[
             "Healthy" if control_center_ok else "Failed",
             "Control Center entry point is present." if control_center_ok
             else "Control Center script missing or not executable.",
-            "" if control_center_ok else "Restore or mark scripts/control-center.sh executable.")
+            "" if control_center_ok else "Restore or mark scripts/desktop/control-center.sh executable.")
         launcher_theme = CONFIG / "rofi" / "launcher.rasi"
         launcher_ok = bool(shutil.which("rofi") and launcher_theme.is_file())
         add("display", "Rofi launcher",
@@ -343,7 +343,7 @@ def build_diagnostics(*, full: bool = False, module: str | None = None) -> list[
     if module in (None, "idle"):
         idle_script = SCRIPTS / "session" / "idle-manager.py"
         if not idle_script.is_file():
-            add("idle", "Idle manager", "Failed", "scripts/idle-manager.py is missing.")
+            add("idle", "Idle manager", "Failed", "scripts/session/idle-manager.py is missing.")
         else:
             validation = run([sys.executable, str(idle_script), "--validate"])
             add("idle", "Idle configuration",
@@ -566,7 +566,7 @@ def validate_configs() -> list[Check]:
             checks.append(Check("scripts", f"Python: {path.name}", "Failed", str(exc)))
     idle_script = SCRIPTS / "session" / "idle-manager.py"
     if not idle_script.is_file():
-        checks.append(Check("idle", "Idle settings", "Failed", "scripts/idle-manager.py is missing."))
+        checks.append(Check("idle", "Idle settings", "Failed", "scripts/session/idle-manager.py is missing."))
     else:
         result = run([sys.executable, str(idle_script), "--validate"], timeout=10)
         checks.append(Check(
