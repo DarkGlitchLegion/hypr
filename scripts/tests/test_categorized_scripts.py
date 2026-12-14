@@ -239,6 +239,55 @@ class CategorizedScriptTests(unittest.TestCase):
         self.assertEqual(reduced[0]["timestamp"], 0)
         self.assertEqual(reduced[-1]["timestamp"], 999)
 
+    def test_waybar_position_manager_rewrites_config_and_state(self) -> None:
+        script = SCRIPTS / "desktop" / "waybar-position.py"
+        spec = importlib.util.spec_from_file_location("waybar_position", script)
+        self.assertIsNotNone(spec)
+        self.assertIsNotNone(spec.loader)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+
+        original = '{\n    "layer": "top",\n    "position": "top",\n    "height": 32\n}\n'
+        for position in ("top", "bottom", "left", "right"):
+            with self.subTest(position=position):
+                updated = module.replace_position(original, position)
+                updated = module.apply_layout_fields(updated, position)
+                self.assertIn(f'"position": "{position}"', updated)
+                if position in ("left", "right"):
+                    self.assertIn('"width": 64', updated)
+                    self.assertIn('"height": 64', updated)
+                else:
+                    self.assertIn('"height": 32', updated)
+                    self.assertNotIn('"width":', updated)
+
+        with tempfile.TemporaryDirectory() as directory:
+            state_file = Path(directory) / "waybar-position.json"
+            module.STATE_FILE = state_file
+            module.write_position("bottom")
+            self.assertEqual(module.read_position(), "bottom")
+
+    def test_waybar_position_is_wired_without_quick_settings_control(self) -> None:
+        quick_settings = (SCRIPTS / "desktop" / "quick-settings.py").read_text(encoding="utf-8")
+        power_menu = (SCRIPTS / "session" / "power-profile-menu.sh").read_text(encoding="utf-8")
+        start_bar = (SCRIPTS / "desktop" / "start-bar.sh").read_text(encoding="utf-8")
+        position_script = (SCRIPTS / "desktop" / "waybar-position.py").read_text(encoding="utf-8")
+
+        self.assertNotIn("WAYBAR POSITION", quick_settings)
+        self.assertNotIn("_build_waybar_position", quick_settings)
+        self.assertIn("Waybar Position", power_menu)
+        self.assertIn("waybar-position.py", power_menu)
+        self.assertIn("waybar-position.json", start_bar)
+        self.assertIn("--no-restart", start_bar)
+        self.assertIn("--no-restart", position_script)
+        self.assertIn("--cycle", position_script)
+        keybinds = (ROOT / "lua" / "keybinds.lua").read_text(encoding="utf-8")
+        keybinding_menu = (SCRIPTS / "desktop" / "keybindings-menu.sh").read_text(encoding="utf-8")
+        keybinding_window = (SCRIPTS / "desktop" / "keybindings-window.sh").read_text(encoding="utf-8")
+        self.assertIn('mainMod .. " + SHIFT + P"', keybinds)
+        self.assertIn("waybar-position.py --cycle", keybinds)
+        self.assertIn("Super + Shift + P", keybinding_menu)
+        self.assertIn("Super + Shift + P", keybinding_window)
+
     def test_battery_history_is_wired_into_desktop(self) -> None:
         autostart = (ROOT / "lua" / "autostart.lua").read_text(encoding="utf-8")
         keybinds = (ROOT / "lua" / "keybinds.lua").read_text(encoding="utf-8")

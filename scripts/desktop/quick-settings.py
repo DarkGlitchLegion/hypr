@@ -30,7 +30,9 @@ from gi.repository import GLib, Gtk, GtkLayerShell, Pango  # noqa: E402
 HOME = Path.home()
 SCRIPTS = HOME / ".config" / "hypr" / "scripts"
 STYLESHEET = HOME / ".config" / "hypr" / "waybar" / "style.css"
-TRAFFIC_STATE = Path(os.environ.get("XDG_STATE_HOME", HOME / ".local" / "state")) / "hypr-rice" / "network-traffic.json"
+STATE_ROOT = Path(os.environ.get("XDG_STATE_HOME", HOME / ".local" / "state")) / "hypr-rice"
+TRAFFIC_STATE = STATE_ROOT / "network-traffic.json"
+BAR_POSITION_STATE = STATE_ROOT / "waybar-position.json"
 LOCK_FILE = Path(tempfile.gettempdir()) / "hypr-quick-settings.lock"
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
@@ -291,6 +293,15 @@ def get_power_profile() -> str:
     return run_out(["powerprofilesctl", "get"]) or "balanced"
 
 
+def get_waybar_position() -> str:
+    try:
+        data = json.loads(BAR_POSITION_STATE.read_text(encoding="utf-8"))
+    except (FileNotFoundError, OSError, json.JSONDecodeError):
+        return "top"
+    position = data.get("position") if isinstance(data, dict) else None
+    return position if position in ("top", "bottom", "left", "right") else "top"
+
+
 # ── Quick Settings Window ─────────────────────────────────────────────────────
 
 class QuickSettings(Gtk.Window):
@@ -308,13 +319,33 @@ class QuickSettings(Gtk.Window):
             Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION,
         )
 
-        # Layer shell configuration — anchor to top-right, below bar
+        # Anchor beside or below the active Waybar edge.
         GtkLayerShell.init_for_window(self)
         GtkLayerShell.set_layer(self, GtkLayerShell.Layer.TOP)
-        GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.TOP, True)
-        GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.RIGHT, True)
-        GtkLayerShell.set_margin(self, GtkLayerShell.Edge.TOP, 46)   # below 32px bar + 6+8 margin
-        GtkLayerShell.set_margin(self, GtkLayerShell.Edge.RIGHT, 8)
+        position = get_waybar_position()
+        for edge in (GtkLayerShell.Edge.TOP, GtkLayerShell.Edge.BOTTOM,
+                     GtkLayerShell.Edge.LEFT, GtkLayerShell.Edge.RIGHT):
+            GtkLayerShell.set_anchor(self, edge, False)
+        if position == "bottom":
+            GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.BOTTOM, True)
+            GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.RIGHT, True)
+            GtkLayerShell.set_margin(self, GtkLayerShell.Edge.BOTTOM, 46)
+            GtkLayerShell.set_margin(self, GtkLayerShell.Edge.RIGHT, 8)
+        elif position == "left":
+            GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.LEFT, True)
+            GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.TOP, True)
+            GtkLayerShell.set_margin(self, GtkLayerShell.Edge.LEFT, 60)
+            GtkLayerShell.set_margin(self, GtkLayerShell.Edge.TOP, 8)
+        elif position == "right":
+            GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.RIGHT, True)
+            GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.TOP, True)
+            GtkLayerShell.set_margin(self, GtkLayerShell.Edge.RIGHT, 60)
+            GtkLayerShell.set_margin(self, GtkLayerShell.Edge.TOP, 8)
+        else:
+            GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.TOP, True)
+            GtkLayerShell.set_anchor(self, GtkLayerShell.Edge.RIGHT, True)
+            GtkLayerShell.set_margin(self, GtkLayerShell.Edge.TOP, 46)
+            GtkLayerShell.set_margin(self, GtkLayerShell.Edge.RIGHT, 8)
         GtkLayerShell.set_keyboard_mode(self, GtkLayerShell.KeyboardMode.ON_DEMAND)
         GtkLayerShell.set_namespace(self, "hypr-quick-settings")
 

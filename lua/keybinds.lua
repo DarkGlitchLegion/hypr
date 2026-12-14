@@ -98,6 +98,7 @@ hl.bind(mainMod .. " + ESCAPE",           hl.dsp.exec_cmd(scripts .. "/session/p
 hl.bind(mainMod .. " + CTRL + L",         hl.dsp.exec_cmd(lockscreen))
 hl.bind(mainMod .. " + L",                hl.dsp.exec_cmd(lockscreen))
 hl.bind(mainMod .. " + SHIFT + R",        hl.dsp.exec_cmd(scripts .. "/desktop/restart-bar.sh && hyprctl reload"))
+hl.bind(mainMod .. " + SHIFT + P",        hl.dsp.exec_cmd("python3 " .. scripts .. "/desktop/waybar-position.py --cycle"))
 hl.bind(mainMod .. " + CTRL + A",         hl.dsp.exec_cmd(scripts .. "/hardware/audio-menu.sh"))
 hl.bind(mainMod .. " + CTRL + B",         hl.dsp.exec_cmd("python3 " .. scripts .. "/session/battery-history.py"))
 hl.bind(mainMod .. " + SHIFT + D",        hl.dsp.exec_cmd(scripts .. "/session/notification-toggle.sh"))

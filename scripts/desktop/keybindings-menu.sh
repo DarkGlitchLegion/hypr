@@ -55,6 +55,7 @@ generate_list() {
 <span color="#888888">[System   ]</span>  <span weight="bold" color="#AAAAAA">Super + Shift + R           </span> <span color="#333333">│</span>  <span color="#D5D5D5">Restart Waybar &amp; Reload Desktop</span>
 <span color="#888888">[System   ]</span>  <span weight="bold" color="#AAAAAA">Super + Ctrl + A            </span> <span color="#333333">│</span>  <span color="#D5D5D5">PipeWire Audio Switcher (Rofi)</span>
 <span color="#888888">[System   ]</span>  <span weight="bold" color="#AAAAAA">Super + Ctrl + B            </span> <span color="#333333">│</span>  <span color="#D5D5D5">Battery History &amp; Analytics</span>
+<span color="#888888">[System   ]</span>  <span weight="bold" color="#AAAAAA">Super + Shift + P           </span> <span color="#333333">│</span>  <span color="#D5D5D5">Cycle Waybar Position (Top / Right / Bottom / Left)</span>
 <span color="#888888">[Clipboard]</span>  <span weight="bold" color="#AAAAAA">Super + Ctrl + V            </span> <span color="#333333">│</span>  <span color="#D5D5D5">Open Clipboard History Manager</span>
 <span color="#888888">[Clipboard]</span>  <span weight="bold" color="#AAAAAA">Super + Ctrl + Shift + V    </span> <span color="#333333">│</span>  <span color="#D5D5D5">Wipe All Clipboard History</span>
 <span color="#888888">[Style    ]</span>  <span weight="bold" color="#AAAAAA">Super + Ctrl + W            </span> <span color="#333333">│</span>  <span color="#D5D5D5">Wallpaper Selector (Thumbnail Grid)</span>

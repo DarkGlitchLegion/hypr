@@ -64,6 +64,7 @@ show_cheatsheet() {
     Super + Shift + R            Restart Waybar & Reload Hyprland
     Super + Ctrl + A             Open PipeWire Audio Switcher (Rofi)
     Super + Ctrl + B             Open Battery History & Analytics
+    Super + Shift + P            Cycle Waybar Position
     Super + Shift + D            Toggle Do Not Disturb (DND)
     Super + Ctrl + N             Open Notification History Viewer
     Super + N                    Notification History (Pop Last)
