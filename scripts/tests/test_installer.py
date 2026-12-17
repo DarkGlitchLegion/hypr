@@ -111,6 +111,71 @@ class BackupTests(unittest.TestCase):
 
 
 class ConfigDeployerTests(unittest.TestCase):
+    def test_copy_deployment_rejects_component_symlink_without_writing_outside(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            home = root / "home"
+            repository = root / "repo"
+            outside = home / "private-data"
+            (repository / "lua").mkdir(parents=True)
+            (repository / "lua" / "appearance.lua").write_text("deployed\n", encoding="utf-8")
+            outside.mkdir(parents=True)
+            (outside / "appearance.lua").write_text("preserve\n", encoding="utf-8")
+            target = home / ".config" / "hypr"
+            target.mkdir(parents=True)
+            (target / "lua").symlink_to(outside, target_is_directory=True)
+
+            deployer = deploy_module.ConfigDeployer(repository, home, backup_module.BackupManager(home))
+            ok, messages, _ = deployer.deploy("minimal")
+
+            self.assertFalse(ok)
+            self.assertIn("refusing deployment through symlink", messages[0])
+            self.assertEqual((outside / "appearance.lua").read_text(encoding="utf-8"), "preserve\n")
+
+    def test_copy_deployment_rejects_nested_directory_symlink(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            home = root / "home"
+            repository = root / "repo"
+            outside = home / "private-data"
+            (repository / "lua" / "nested").mkdir(parents=True)
+            (repository / "lua" / "nested" / "appearance.lua").write_text("deployed\n", encoding="utf-8")
+            outside.mkdir(parents=True)
+            (outside / "appearance.lua").write_text("preserve\n", encoding="utf-8")
+            target = home / ".config" / "hypr"
+            (target / "lua").mkdir(parents=True)
+            (target / "lua" / "nested").symlink_to(outside, target_is_directory=True)
+
+            deployer = deploy_module.ConfigDeployer(repository, home, backup_module.BackupManager(home))
+            ok, messages, _ = deployer.deploy("minimal")
+
+            self.assertFalse(ok)
+            self.assertIn("refusing deployment through symlink", messages[0])
+            self.assertEqual((outside / "appearance.lua").read_text(encoding="utf-8"), "preserve\n")
+
+    def test_symlink_deployment_can_replace_existing_component_symlink(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            home = root / "home"
+            repository = root / "repo"
+            (repository / "lua").mkdir(parents=True)
+            (repository / "lua" / "appearance.lua").write_text("config\n", encoding="utf-8")
+            target = home / ".config" / "hypr"
+            target.mkdir(parents=True)
+            old_target = root / "old-lua"
+            old_target.mkdir()
+            (target / "lua").symlink_to(old_target, target_is_directory=True)
+
+            deployer = deploy_module.ConfigDeployer(
+                repository, home, backup_module.BackupManager(home), symlinks=True
+            )
+            ok, deployed, _ = deployer.deploy("minimal")
+
+            self.assertTrue(ok)
+            self.assertIn("lua", deployed)
+            self.assertTrue((target / "lua").is_symlink())
+            self.assertEqual((target / "lua").resolve(), (repository / "lua").resolve())
+
     def test_copy_deployment_personalizes_absolute_paths_and_preserves_state(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             home = Path(directory) / "home"

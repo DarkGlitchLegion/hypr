@@ -6,8 +6,20 @@
 # =====================================================================
 
 ROFI_THEME="${HOME}/.config/hypr/rofi/wifi.rasi"
-CACHE_FILE="/tmp/hypr_wifi_cache.json"
-PIDFILE="/tmp/hypr_wifi_menu.pid"
+if [[ -z "${XDG_RUNTIME_DIR:-}" || ! -d "${XDG_RUNTIME_DIR}" || ! -O "${XDG_RUNTIME_DIR}" || -L "${XDG_RUNTIME_DIR}" ]]; then
+    printf 'Error: a user-owned XDG_RUNTIME_DIR is required.\n' >&2
+    exit 1
+fi
+RICE_RUNTIME_DIR="${XDG_RUNTIME_DIR}/hypr-rice"
+if [[ -L "${RICE_RUNTIME_DIR}" ]]; then
+    printf 'Error: refusing symlinked runtime directory: %s\n' "${RICE_RUNTIME_DIR}" >&2
+    exit 1
+fi
+umask 077
+mkdir -p -m 700 -- "${RICE_RUNTIME_DIR}" || exit 1
+chmod 700 -- "${RICE_RUNTIME_DIR}" || exit 1
+CACHE_FILE="${RICE_RUNTIME_DIR}/wifi-cache.json"
+PIDFILE="${RICE_RUNTIME_DIR}/wifi-menu.pid"
 STATE_ROOT="${XDG_STATE_HOME:-${HOME}/.local/state}/hypr-rice"
 WIFI_DEVICE_FILE="${STATE_ROOT}/wifi-device"
 WIFI_DEVICE="auto"
@@ -144,12 +156,12 @@ select_wifi_device() {
 # Scan, sort, and cache wireless networks with precise Pango formatting
 generate_network_menu() {
     local selected_device="${1:-auto}"
-    python3 - "${selected_device}" << 'EOF'
+    python3 - "${selected_device}" "${CACHE_FILE}" << 'EOF'
 import subprocess, re, html, json
 import sys
 
-CACHE_FILE = "/tmp/hypr_wifi_cache.json"
 selected_device = sys.argv[1] if len(sys.argv) > 1 else "auto"
+CACHE_FILE = sys.argv[2]
 
 try:
     # 1. Fetch saved connections

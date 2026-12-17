@@ -5,7 +5,19 @@
 # =====================================================================
 
 ROFI_THEME="${HOME}/.config/hypr/rofi/wifi.rasi"
-PIDFILE="/tmp/hypr_bt_menu.pid"
+if [[ -z "${XDG_RUNTIME_DIR:-}" || ! -d "${XDG_RUNTIME_DIR}" || ! -O "${XDG_RUNTIME_DIR}" || -L "${XDG_RUNTIME_DIR}" ]]; then
+    printf 'Error: a user-owned XDG_RUNTIME_DIR is required.\n' >&2
+    exit 1
+fi
+RICE_RUNTIME_DIR="${XDG_RUNTIME_DIR}/hypr-rice"
+if [[ -L "${RICE_RUNTIME_DIR}" ]]; then
+    printf 'Error: refusing symlinked runtime directory: %s\n' "${RICE_RUNTIME_DIR}" >&2
+    exit 1
+fi
+umask 077
+mkdir -p -m 700 -- "${RICE_RUNTIME_DIR}" || exit 1
+chmod 700 -- "${RICE_RUNTIME_DIR}" || exit 1
+PIDFILE="${RICE_RUNTIME_DIR}/bluetooth-menu.pid"
 
 # Prevent duplicate menu instances
 if [ -f "${PIDFILE}" ]; then

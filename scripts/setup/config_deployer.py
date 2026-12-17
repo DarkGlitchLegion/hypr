@@ -52,6 +52,19 @@ class ConfigDeployer:
             ])
         return [(name, source, destination) for name, source, destination in components if source.exists()]
 
+    def _symlinked_destination(self, path: Path, *, include_leaf: bool) -> Path | None:
+        try:
+            parts = path.relative_to(self.target_root).parts
+        except ValueError:
+            return path
+        current = self.target_root
+        checked_parts = parts if include_leaf else parts[:-1]
+        for part in checked_parts:
+            current = current / part
+            if current.is_symlink():
+                return current
+        return None
+
     def _personalize(self, path: Path) -> None:
         if not path.is_file():
             return
@@ -78,13 +91,22 @@ class ConfigDeployer:
         self._personalize(destination)
 
     def _copy_tree(self, source: Path, destination: Path) -> None:
+        symlink = self._symlinked_destination(destination, include_leaf=True)
+        if symlink:
+            raise OSError(f"Refusing to copy through symlink: {symlink}")
         destination.mkdir(parents=True, exist_ok=True)
         for source_path in source.rglob("*"):
             relative = source_path.relative_to(source)
             target = destination / relative
             if source_path.is_dir():
+                symlink = self._symlinked_destination(target, include_leaf=True)
+                if symlink:
+                    raise OSError(f"Refusing to copy through symlink: {symlink}")
                 target.mkdir(parents=True, exist_ok=True)
             elif source_path.is_symlink():
+                symlink = self._symlinked_destination(target, include_leaf=False)
+                if symlink:
+                    raise OSError(f"Refusing to copy through symlink: {symlink}")
                 target.parent.mkdir(parents=True, exist_ok=True)
                 if target.exists() or target.is_symlink():
                     if target.is_dir() and not target.is_symlink():
@@ -97,12 +119,36 @@ class ConfigDeployer:
                     continue
                 if destination.name == "state" and target.exists():
                     continue
+                symlink = self._symlinked_destination(target, include_leaf=False)
+                if symlink:
+                    raise OSError(f"Refusing to copy through symlink: {symlink}")
                 self._copy_leaf(source_path, target)
 
     def deploy(self, profile: str, dry_run: bool = False) -> tuple[bool, list[str], Path | None]:
         components = self.components(profile)
         if dry_run:
             return True, [f"{name}: {source} -> {destination}" for name, source, destination in components], None
+        for name, source, destination in components:
+            if source.resolve() == destination.resolve():
+                continue
+            symlink = self._symlinked_destination(
+                destination,
+                include_leaf=not self.symlinks and source.is_dir(),
+            )
+            if symlink:
+                return False, [f"{name}: refusing deployment through symlink: {symlink}"], None
+            if source.is_dir() and not self.symlinks:
+                for source_path in source.rglob("*"):
+                    relative = source_path.relative_to(source)
+                    if relative.parts and relative.parts[0] == "__pycache__":
+                        continue
+                    target = destination / relative
+                    symlink = self._symlinked_destination(
+                        target,
+                        include_leaf=source_path.is_dir(),
+                    )
+                    if symlink:
+                        return False, [f"{name}: refusing deployment through symlink: {symlink}"], None
         backup_items: list[tuple[str, Path]] = []
         for name, source, destination in components:
             if destination.exists() or destination.is_symlink():
