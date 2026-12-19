@@ -10,7 +10,8 @@
         "hyprland/workspaces"
     ],
     "modules-center": [
-        "hyprland/window"
+        "hyprland/window",
+        "custom/weather"
     ],
     "modules-right": [
         "custom/quick-settings",
@@ -38,6 +39,13 @@
         "signal": 7,
         "format": "{}",
         "on-click": "$HOME/.config/hypr/scripts/desktop/quick-settings.py",
+        "tooltip": true
+    },
+    "custom/weather": {
+        "exec": "$HOME/.config/hypr/scripts/desktop/weather-status.py",
+        "return-type": "json",
+        "interval": 300,
+        "format": "{}",
         "tooltip": true
     },
     "clock": {

@@ -80,6 +80,26 @@ window#waybar {
     border-color: rgba(163, 190, 140, 0.35);
 }
 
+/* ── Weather ─────────────────────────────────────────────────── */
+#custom-weather {
+    background-color: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 5px 10px;
+    margin: 3px 2px;
+    color: #D5D5D5;
+    transition: all 0.18s cubic-bezier(0.25, 1.0, 0.5, 1.0);
+}
+
+#custom-weather:hover {
+    background-color: #202126;
+    border-color: #333333;
+}
+
+#custom-weather.weather-offline {
+    color: #888888;
+}
+
 /* ── Clock & Power (retained) ─────────────────────────────────── */
 #clock,
 #custom-power {
