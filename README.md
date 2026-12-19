@@ -116,6 +116,7 @@ Hyprland 0.57.2+ runs natively with a modular Lua architecture under `~/.config/
 │   ├── bluetooth-agent.py    # D-Bus pairing & authentication agent
 │   ├── quick-settings.py     # GTK quick-settings popup and live system controls
 │   ├── quick-settings-status.py # Waybar connectivity/audio/battery status
+│   ├── weather-status.py     # Location-aware weather provider for Waybar
 │   ├── wallpaper-selector.sh # Rofi wallpaper thumbnail chooser
 │   ├── set-wallpaper.sh      # Hyprpaper IPC reload & Hyprlock persistence
 │   ├── clipboard-menu.sh     # Cliphist history browser
@@ -124,6 +125,8 @@ Hyprland 0.57.2+ runs natively with a modular Lua architecture under `~/.config/
 │   ├── volume.sh             # PipeWire volume & microphone controller
 │   ├── brightness.sh         # Display backlight controller (brightnessctl)
 │   ├── notification-toggle.sh# Do Not Disturb toggle
+│   ├── earthquake-notifier.py # Philippine earthquake polling and desktop alerts
+│   ├── earthquake-notifier.sh # Earthquake watcher launcher
 │   ├── apply-gtk-theme.sh    # GTK3/4 Adwaita-dark theme synchronizer
 │   ├── start-bar.sh          # Start Waybar and persist Waybar selection
 │   ├── restart-bar.sh        # Restart Waybar
@@ -160,7 +163,8 @@ Use one implementation as the owner of a feature; keybindings, Waybar, and menus
 | --- | --- | --- |
 | Compositor appearance, animation, window rules, monitors | `lua/appearance.lua`, `lua/animations.lua`, `lua/rules.lua`, `lua/monitors.lua` | Loaded by `hyprland.lua`; reference configs under `hyprland/legacy/` are inactive |
 | Keyboard shortcuts | `lua/keybinds.lua` | The two keybinding reference UIs in `scripts/desktop/keybindings-menu.sh` and `scripts/desktop/keybindings-window.sh` repeat shortcut descriptions by hand; update them alongside the Lua bindings |
-| Waybar and Quick Controls | `waybar/config.jsonc`, `scripts/desktop/quick-settings.py` | Status formatting lives in `scripts/desktop/quick-settings-status.py`; CSS in `waybar/style.css` |
+| Waybar and Quick Controls | `waybar/config.jsonc`, `scripts/desktop/quick-settings.py` | Status formatting lives in `scripts/desktop/quick-settings-status.py`; weather formatting lives in `scripts/desktop/weather-status.py`; CSS in `waybar/style.css` |
+| Philippine earthquake alerts | `scripts/session/earthquake-notifier.py` | Polls USGS every 60 seconds, sends Dunst desktop alerts, and optionally sends Telegram alerts |
 | Displays | `scripts/hardware/display-manager.py` | Keybindings, Control Center, and session presets; preferences in `state/display-preferences.json` and `state/display-profiles.json` |
 | Audio | `scripts/hardware/audio-menu.sh`, `scripts/hardware/audio-manager.py` | Quick Controls and keybindings; audio device actions live in the manager/menu scripts |
 | Idle and session presets | `scripts/session/idle-manager.py`, `scripts/session/session-presets.py` | Control Center; settings and presets in `state/idle-settings.json` and `state/session-presets.json` |
@@ -173,6 +177,10 @@ When changing a feature, start at its behavior owner, then update callers or doc
 Waybar is the active Hyprland bar and is the enforced default for new sessions. Clicking its status cluster opens the GTK layer-shell Quick Controls panel, with interactive Wi-Fi, Bluetooth, audio, brightness, DND, power-profile, battery, and system-monitor controls. <kbd>Super</kbd> + <kbd>C</kbd> or <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>Space</kbd> opens the Rofi command center; <kbd>Super</kbd> + <kbd>K</kbd> opens the Rofi keybindings menu; <kbd>Super</kbd> + <kbd>Space</kbd> opens the Rofi application launcher. Network, audio, display, idle, wallpaper, clipboard, notification, and power utilities use their native Waybar/Rofi integrations.
 
 Volume, microphone, and brightness hotkeys show Dunst notifications and refresh Waybar status.
+
+The center of the bar can show the active window title beside a location-aware weather icon and temperature. Weather uses IP-based current-location detection, refreshes every five minutes, rechecks location every 30 minutes, and retains cached data for offline status.
+
+The Philippine earthquake watcher polls USGS every 60 seconds for events inside the Philippine geographic bounds. It suppresses duplicate events, supports magnitude-based desktop urgency, and sends optional Telegram alerts through the existing rice credentials. Existing events are seeded without notification during the initial check.
 
 ---
 
@@ -329,7 +337,20 @@ Volume, microphone, and brightness hotkeys show Dunst notifications and refresh 
 
 ---
 
-### 9. Notification System & Do Not Disturb (DND)
+### 9. Weather and Philippine Earthquake Alerts
+* **Weather script**: `~/.config/hypr/scripts/desktop/weather-status.py`
+* **Earthquake scripts**: `~/.config/hypr/scripts/session/earthquake-notifier.py` and `earthquake-notifier.sh`
+* **What it does**:
+  * Displays the local weather icon and Celsius temperature beside the Waybar window title.
+  * Resolves the current location through the network, refreshes weather every five minutes, and refreshes location every 30 minutes.
+  * Keeps the latest weather cache available while offline.
+  * Monitors USGS earthquake events every 60 seconds for Philippine geographic bounds.
+  * Reports magnitude `2.5+` events with location, magnitude, depth, and detected time.
+  * Sends desktop alerts through Dunst and optional Telegram alerts using existing `BOT_TOKEN` and Telegram user credentials.
+  * Deduplicates events so one earthquake produces only one alert set.
+  * Earthquakes with magnitude `6.0+` use critical Dunst urgency; smaller events use normal urgency.
+
+### 10. Notification System & Do Not Disturb (DND)
 * **Toggle DND**: <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>D</kbd>
 * **Notification History**: <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>N</kbd>
 * **Pop Last Notification**: <kbd>Super</kbd> + <kbd>N</kbd>
@@ -338,7 +359,7 @@ Volume, microphone, and brightness hotkeys show Dunst notifications and refresh 
 
 ---
 
-### 10. Lock Screen & Idle Power Management
+### 11. Lock Screen & Idle Power Management
 * **Instant Lock**: <kbd>Super</kbd> + <kbd>L</kbd> or <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>L</kbd>
 * **Daemons**: `hyprlock`, plus one supervised `hypridle` managed by `scripts/session/idle-manager.py`
 * **What it does**:
@@ -349,7 +370,7 @@ Volume, microphone, and brightness hotkeys show Dunst notifications and refresh 
 
 ---
 
-### 11. GTK Dark Theme & Icon Synchronization
+### 12. GTK Dark Theme & Icon Synchronization
 * **Script**: `~/.config/hypr/scripts/desktop/apply-gtk-theme.sh`
 * **What it does**:
   * Synchronizes `settings.ini` for GTK 3.0 and GTK 4.0.
