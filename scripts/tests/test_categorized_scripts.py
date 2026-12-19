@@ -264,6 +264,15 @@ class CategorizedScriptTests(unittest.TestCase):
         self.assertEqual(reduced[0]["timestamp"], 0)
         self.assertEqual(reduced[-1]["timestamp"], 999)
 
+    def test_philippines_earthquake_notifier_is_wired_into_autostart(self) -> None:
+        autostart = (ROOT / "lua" / "autostart.lua").read_text(encoding="utf-8")
+        notifier = SCRIPTS / "session" / "earthquake-notifier.py"
+        launcher = SCRIPTS / "session" / "earthquake-notifier.sh"
+
+        self.assertIn("earthquake-notifier.sh", autostart)
+        self.assertTrue(notifier.is_file())
+        self.assertTrue(launcher.is_file())
+
     def test_waybar_is_pinned_to_top_without_position_switching(self) -> None:
         waybar_config = json.loads((ROOT / "waybar" / "config.jsonc").read_text(encoding="utf-8"))
         keybinds = (ROOT / "lua" / "keybinds.lua").read_text(encoding="utf-8")
