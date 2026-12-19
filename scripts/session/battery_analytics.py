@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import fcntl
+import datetime as dt
 import os
 import signal
 import sqlite3
@@ -339,6 +340,13 @@ def period_start(period: str, now: int | None = None) -> int:
         raise ValueError(f"Unknown period: {period}")
     now = int(time.time()) if now is None else int(now)
     return now - PERIOD_DAYS[period] * 24 * 60 * 60
+
+
+def day_bounds(selected_day: dt.date) -> tuple[int, int]:
+    """Return inclusive local-time Unix bounds for a calendar day."""
+    start = dt.datetime.combine(selected_day, dt.time.min).timestamp()
+    end = dt.datetime.combine(selected_day + dt.timedelta(days=1), dt.time.min).timestamp() - 1
+    return int(start), int(end)
 
 
 def run_collector() -> None:

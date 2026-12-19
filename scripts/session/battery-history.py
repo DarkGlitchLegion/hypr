@@ -17,6 +17,7 @@ from gi.repository import Gdk, GLib, Gtk
 from battery_analytics import (
     BatteryHistory,
     PERIOD_DAYS,
+    day_bounds,
     downsample,
     period_start,
     read_batteries,
@@ -119,9 +120,11 @@ class BatteryHistoryWindow(Gtk.Window):
         self.set_position(Gtk.WindowPosition.CENTER)
         self.history = BatteryHistory()
         self.period = "day"
+        self.selected_day = dt.date.today()
         self.graph_samples: list[dict[str, object]] = []
         self.metric_values: dict[str, Gtk.Label] = {}
         self.metric_details: dict[str, Gtk.Label] = {}
+        self.metric_labels: dict[str, Gtk.Label] = {}
 
         self._record_current_sample()
         self._build_ui()
@@ -167,6 +170,29 @@ class BatteryHistoryWindow(Gtk.Window):
             button.connect("clicked", self._select_period, key)
             self.period_buttons[key] = button
             period_selector.pack_start(button, False, False, 0)
+        self.date_button = Gtk.Button(label=self.selected_day.strftime("%d %b %Y"))
+        self.date_button.set_tooltip_text("Select a calendar day")
+        date_style = self.date_button.get_style_context()
+        date_style.add_class("period-button")
+        date_provider = Gtk.CssProvider()
+        date_provider.load_from_data(PERIOD_BUTTON_CSS)
+        date_style.add_provider(date_provider, Gtk.STYLE_PROVIDER_PRIORITY_USER)
+        self.date_button.connect("clicked", self._show_day_picker)
+        period_selector.pack_start(self.date_button, False, False, 0)
+        self.day_popover = Gtk.Popover.new(self.date_button)
+        self.day_calendar = Gtk.Calendar()
+        self.day_calendar.select_month(self.selected_day.month - 1, self.selected_day.year)
+        self.day_calendar.select_day(self.selected_day.day)
+        day_picker = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+        day_picker.set_margin_start(6)
+        day_picker.set_margin_end(6)
+        day_picker.set_margin_top(6)
+        day_picker.set_margin_bottom(6)
+        day_picker.pack_start(self.day_calendar, False, False, 0)
+        view_day_button = Gtk.Button(label="View selected day")
+        view_day_button.connect("clicked", self._select_day)
+        day_picker.pack_start(view_day_button, False, False, 0)
+        self.day_popover.add(day_picker)
         header.pack_end(period_selector, False, False, 0)
 
         metrics = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=18)
@@ -192,6 +218,7 @@ class BatteryHistoryWindow(Gtk.Window):
             metric.pack_start(value, False, False, 0)
             metric.pack_start(detail, False, False, 0)
             metrics.pack_start(metric, True, True, 0)
+            self.metric_labels[key] = label
             self.metric_values[key] = value
             self.metric_details[key] = detail
 
@@ -232,12 +259,32 @@ class BatteryHistoryWindow(Gtk.Window):
         if period == self.period:
             return
         self.period = period
+        self.date_button.get_style_context().remove_class("selected")
         for key, button in self.period_buttons.items():
             style = button.get_style_context()
             if key == period:
                 style.add_class("selected")
             else:
                 style.remove_class("selected")
+        self.refresh()
+
+    def _show_day_picker(self, _button: Gtk.Button) -> None:
+        self.day_popover.show_all()
+        self.day_popover.popup()
+
+    def _select_day(self, _button: Gtk.Button) -> None:
+        year, month, day = self.day_calendar.get_date()
+        selected_day = dt.date(year, month + 1, day)
+        if selected_day == self.selected_day and self.period == "date":
+            self.day_popover.popdown()
+            return
+        self.selected_day = selected_day
+        self.period = "date"
+        self.date_button.set_label(selected_day.strftime("%d %b %Y"))
+        self.date_button.get_style_context().add_class("selected")
+        for key, button in self.period_buttons.items():
+            button.get_style_context().remove_class("selected")
+        self.day_popover.popdown()
         self.refresh()
 
     def _refresh_timer(self) -> bool:
@@ -247,12 +294,24 @@ class BatteryHistoryWindow(Gtk.Window):
 
     def refresh(self) -> None:
         now = int(time_now())
-        start = period_start(self.period, now)
-        period_samples = self.history.samples(start, now)
+        if self.period == "date":
+            start, day_end = day_bounds(self.selected_day)
+            end = day_end if start > now else min(day_end, now)
+            recent_end = end
+            recent_start = max(start, recent_end - 6 * 60 * 60)
+        else:
+            start = period_start(self.period, now)
+            end = now
+            recent_start = now - 6 * 60 * 60
+            recent_end = now
+        period_samples = self.history.samples(start, end)
         self.graph_samples = downsample(period_samples)
-        recent = self.history.samples(now - 6 * 60 * 60, now)
+        recent = self.history.samples(recent_start, recent_end)
         summary = summarize(period_samples, recent)
 
+        self.metric_labels["level"].set_text(
+            "LEVEL AT DAY END" if self.period == "date" else "CURRENT LEVEL"
+        )
         current_percent = summary["current_percent"]
         current_status = summary["current_status"] or "No battery data"
         self.metric_values["level"].set_text(
@@ -281,14 +340,21 @@ class BatteryHistoryWindow(Gtk.Window):
         self.metric_values["sessions"].set_text(charge_duration)
         self.metric_details["sessions"].set_text(f"Charge average · Drain {discharge_duration}")
 
-        self.chart_range.set_text(
-            f"{dt.datetime.fromtimestamp(start):%d %b %Y} – {dt.datetime.fromtimestamp(now):%d %b %Y}"
-        )
-        self.status_line.set_text(
-            f"{len(self.graph_samples)} plotted samples · one-minute sampling · retained for 1 year"
-            if self.graph_samples
-            else "No battery history for this range. Tracking begins with this login."
-        )
+        if self.period == "date":
+            self.chart_range.set_text(self.selected_day.strftime("%A, %d %B %Y"))
+        else:
+            self.chart_range.set_text(
+                f"{dt.datetime.fromtimestamp(start):%d %b %Y} – {dt.datetime.fromtimestamp(end):%d %b %Y}"
+            )
+        if self.graph_samples:
+            status_text = (
+                f"{len(self.graph_samples)} plotted samples · one-minute sampling · retained for 1 year"
+            )
+        elif self.period == "date":
+            status_text = "No battery history for this day. History is collected from this login onward."
+        else:
+            status_text = "No battery history for this range. Tracking begins with this login."
+        self.status_line.set_text(status_text)
         self.chart.queue_draw()
 
     def _draw_chart(self, _widget: Gtk.DrawingArea, context: cairo.Context) -> bool:
@@ -316,18 +382,27 @@ class BatteryHistoryWindow(Gtk.Window):
             context.show_text(f"{percent:>3}%")
 
         now = int(time_now())
-        start = period_start(self.period, now)
+        if self.period == "date":
+            start, day_end = day_bounds(self.selected_day)
+            end = day_end if start > now else min(day_end, now)
+        else:
+            start = period_start(self.period, now)
+            end = now
         tick_count = 4
         for index in range(tick_count):
             fraction = index / (tick_count - 1)
-            timestamp = start + (now - start) * fraction
+            timestamp = start + (end - start) * fraction
             x = left + plot_width * fraction
             context.set_source_rgb(0.18, 0.19, 0.21)
             context.move_to(x, top)
             context.line_to(x, top + plot_height)
             context.stroke()
             tick_time = dt.datetime.fromtimestamp(timestamp)
-            date_format = "%H:%M" if self.period == "day" else "%d %b" if self.period != "year" else "%b"
+            date_format = (
+                "%H:%M"
+                if self.period in ("day", "date")
+                else "%d %b" if self.period != "year" else "%b"
+            )
             label = tick_time.strftime(date_format)
             context.set_source_rgb(0.52, 0.53, 0.55)
             context.move_to(max(left, min(width - right - 46, x - 18)), height - 7)
@@ -341,7 +416,7 @@ class BatteryHistoryWindow(Gtk.Window):
             context.show_text("Battery history will appear after sampling starts")
             return False
 
-        period_seconds = max(1, now - start)
+        period_seconds = max(1, end - start)
         segment: list[tuple[float, float, str]] = []
         previous_timestamp: int | None = None
         previous_status: str | None = None

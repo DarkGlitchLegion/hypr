@@ -228,9 +228,34 @@ class CategorizedScriptTests(unittest.TestCase):
         self.assertAlmostEqual(summary["time_to_empty_hours"], 38 / 60)
         self.assertEqual(summary["time_to_empty_basis"], "Estimated from charge percentage")
 
-    def test_battery_period_helpers_validate_ranges_and_downsample(self) -> None:
+    def test_battery_period_and_calendar_day_helpers_validate_ranges_and_downsample(self) -> None:
         analytics = load_battery_analytics()
         self.assertEqual(analytics.period_start("day", now=100_000), 13_600)
+        selected_day = analytics.dt.date(2024, 1, 2)
+        start, end = analytics.day_bounds(selected_day)
+        self.assertEqual(
+            analytics.dt.datetime.fromtimestamp(start).date(),
+            selected_day,
+        )
+        self.assertEqual(
+            analytics.dt.datetime.fromtimestamp(end + 1).date(),
+            selected_day + analytics.dt.timedelta(days=1),
+        )
+        with tempfile.TemporaryDirectory() as directory:
+            history = analytics.BatteryHistory(Path(directory) / "history.sqlite3")
+            for timestamp in (start - 1, start, end, end + 1):
+                history.record([
+                    {
+                        "battery": "BAT0",
+                        "percent": 50,
+                        "status": "Discharging",
+                        "energy_wh": 25,
+                        "full_wh": 50,
+                        "power_w": 10,
+                    },
+                ], timestamp)
+            samples = history.samples(start, end)
+        self.assertEqual([sample["timestamp"] for sample in samples], [start, end])
         with self.assertRaises(ValueError):
             analytics.period_start("decade", now=100_000)
         samples = [{"timestamp": index} for index in range(1000)]

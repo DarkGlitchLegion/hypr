@@ -259,7 +259,7 @@ Volume, microphone, and brightness hotkeys show Dunst notifications and refresh 
     * Battery health percentage based on `energy_full` vs `energy_full_design`.
     * Battery cycle count.
   * Includes a **Battery Diagnostic Report** button that triggers a Dunst notification with full hardware and power metrics.
-  * **Battery History & Analytics** is available from this menu and with <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>B</kbd>. It plots battery percentage with charging/discharging state for 24-hour, 7-day, 30-day, and 12-month ranges; summarizes time below 20% and typical charge/discharge session lengths; and estimates current time to empty/full from recent continuous samples.
+  * **Battery History & Analytics** is available from this menu and with <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>B</kbd>. It plots battery percentage with charging/discharging state for 24-hour, 7-day, 30-day, and 12-month ranges, and lets you select a calendar day to view that day's charge/discharge history and summaries. It also summarizes time below 20% and typical charge/discharge session lengths, and estimates current time to empty/full from recent continuous samples.
   * A local collector samples available `/sys/class/power_supply/BAT*` devices once per minute and retains up to one year in `~/.local/state/hypr-rice/battery-history.sqlite3`. Collection starts with the desktop session; older history cannot be backfilled. Energy-based estimates are used when supported; percentage-only hardware is labeled as an estimate and needs enough uninterrupted samples.
   * Power profile selection uses the existing Rofi power-profile menu.
 
