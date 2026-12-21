@@ -343,6 +343,7 @@ The Philippine earthquake watcher polls USGS every 60 seconds for events inside 
 * **What it does**:
   * Displays the local weather icon and Celsius temperature beside the Waybar window title.
   * Resolves the current location through the network, refreshes weather every five minutes, and refreshes location every 30 minutes.
+  * Uses automatic location detection by default: GeoClue is preferred when available, with public-IP geolocation as the portable fallback.
   * Keeps the latest weather cache available while offline.
   * Monitors USGS earthquake events every 60 seconds for Philippine geographic bounds.
   * Reports magnitude `2.5+` events with location, magnitude, depth, and detected time.

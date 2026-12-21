@@ -103,6 +103,67 @@ class CategorizedScriptTests(unittest.TestCase):
         })
         self.assertIn("apps: 1", summary)
 
+    def test_weather_status_replaces_old_cache_without_location(self) -> None:
+        spec = importlib.util.spec_from_file_location(
+            "weather_status_cache",
+            SCRIPTS / "desktop" / "weather-status.py",
+        )
+        self.assertIsNotNone(spec)
+        self.assertIsNotNone(spec.loader)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+
+        with tempfile.TemporaryDirectory() as directory:
+            module.CACHE_FILE = Path(directory) / "weather.json"
+            module.CACHE_FILE.write_text(json.dumps({
+                "text": "󰖙 28°C",
+                "timestamp": module.time.time(),
+            }))
+            self.assertIsNone(module.read_cached())
+
+    def test_weather_status_shows_current_location_beside_weather(self) -> None:
+        spec = importlib.util.spec_from_file_location(
+            "weather_status",
+            SCRIPTS / "desktop" / "weather-status.py",
+        )
+        self.assertIsNotNone(spec)
+        self.assertIsNotNone(spec.loader)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+
+        forecast = {
+            "current": {
+                "temperature_2m": 28.4,
+                "relative_humidity_2m": 72,
+                "apparent_temperature": 30.1,
+                "is_day": 1,
+                "weather_code": 1,
+                "wind_speed_10m": 12,
+            },
+            "daily": {
+                "temperature_2m_max": [30],
+                "temperature_2m_min": [24],
+                "precipitation_probability_max": [20],
+            },
+        }
+        location = {
+            "latitude": 14.6,
+            "longitude": 121,
+            "city": "Manila",
+            "region": "Metro Manila",
+            "country": "Philippines",
+        }
+
+        with tempfile.TemporaryDirectory() as directory:
+            module.CACHE_DIR = Path(directory)
+            module.CACHE_FILE = module.CACHE_DIR / "weather.json"
+            with mock.patch.object(module, "http_json", return_value=forecast):
+                result = module.fetch_weather(location)
+
+        self.assertIn("Manila", result["text"])
+        self.assertIn("28°C", result["text"])
+        self.assertIn("Metro Manila", result["tooltip"])
+
     def test_battery_sysfs_reader_handles_energy_and_charge_units(self) -> None:
         analytics = load_battery_analytics()
         with tempfile.TemporaryDirectory() as directory:

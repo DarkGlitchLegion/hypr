@@ -3,7 +3,11 @@
 
 from __future__ import annotations
 
+import argparse
 import json
+import re
+import shutil
+import subprocess
 import time
 import urllib.parse
 import urllib.request
@@ -22,7 +26,127 @@ def http_json(url: str, timeout: float = 8.0) -> dict:
         return json.loads(response.read().decode("utf-8"))
 
 
+def geoclue_location() -> dict | None:
+    gdbus = shutil.which("gdbus")
+    if not gdbus:
+        return None
+
+    try:
+        result = subprocess.run([
+            gdbus, "call", "--system",
+            "--dest", "org.freedesktop.GeoClue2",
+            "--object-path", "/org/freedesktop/GeoClue2/Manager",
+            "--method", "org.freedesktop.GeoClue2.Manager.GetClient",
+        ], capture_output=True, text=True, timeout=4)
+        match = re.search(r'/org/freedesktop/GeoClue2/Client/[\w]+', result.stdout)
+        if result.returncode != 0 or not match:
+            return None
+        client = match.group(0)
+
+        subprocess.run([
+            gdbus, "call", "--system",
+            "--dest", "org.freedesktop.GeoClue2",
+            "--object-path", client,
+            "--method", "org.freedesktop.DBus.Properties.Set",
+            "org.freedesktop.GeoClue2.Client", "DesktopId", "<'hypr-rice'>",
+        ], capture_output=True, text=True, timeout=4)
+        subprocess.run([
+            gdbus, "call", "--system",
+            "--dest", "org.freedesktop.GeoClue2",
+            "--object-path", client,
+            "--method", "org.freedesktop.DBus.Properties.Set",
+            "org.freedesktop.GeoClue2.Client", "RequestedAccuracyLevel", "<3>",
+        ], capture_output=True, text=True, timeout=4)
+        subprocess.run([
+            gdbus, "call", "--system",
+            "--dest", "org.freedesktop.GeoClue2",
+            "--object-path", client,
+            "--method", "org.freedesktop.GeoClue2.Client.Start",
+        ], capture_output=True, text=True, timeout=4)
+
+        for _ in range(5):
+            location_result = subprocess.run([
+                gdbus, "call", "--system",
+                "--dest", "org.freedesktop.GeoClue2",
+                "--object-path", client,
+                "--method", "org.freedesktop.DBus.Properties.Get",
+                "org.freedesktop.GeoClue2.Client", "Location",
+            ], capture_output=True, text=True, timeout=4)
+            location_match = re.search(r'/org/freedesktop/GeoClue2/Location/[\w]+', location_result.stdout)
+            if not location_match:
+                time.sleep(0.5)
+                continue
+
+            location_path = location_match.group(0)
+            properties = subprocess.run([
+                gdbus, "call", "--system",
+                "--dest", "org.freedesktop.GeoClue2",
+                "--object-path", location_path,
+                "--method", "org.freedesktop.DBus.Properties.GetAll",
+                "org.freedesktop.GeoClue2.Location",
+            ], capture_output=True, text=True, timeout=4)
+            latitude_match = re.search(r"'Latitude'[^\d]*(?:<variant name=\"d\">)?(-?\d+(?:\.\d+)?)", properties.stdout)
+            longitude_match = re.search(r"'Longitude'[^\d]*(?:<variant name=\"d\">)?(-?\d+(?:\.\d+)?)", properties.stdout)
+            if latitude_match and longitude_match:
+                latitude = float(latitude_match.group(1))
+                longitude = float(longitude_match.group(1))
+                named = reverse_location_name(latitude, longitude)
+                return {
+                    "latitude": latitude,
+                    "longitude": longitude,
+                    "city": named["city"],
+                    "region": named["region"],
+                    "country": named["country"],
+                    "source": "geoclue",
+                }
+            time.sleep(0.5)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return None
+
+
+def reverse_location_name(latitude: float, longitude: float) -> dict:
+    try:
+        params = urllib.parse.urlencode({
+            "format": "jsonv2",
+            "lat": latitude,
+            "lon": longitude,
+            "zoom": 14,
+            "addressdetails": 1,
+        })
+        result = http_json(f"https://nominatim.openstreetmap.org/reverse?{params}", timeout=8)
+        address = result.get("address") or {}
+        city = str(
+            address.get("suburb")
+            or address.get("neighbourhood")
+            or address.get("village")
+            or address.get("town")
+            or address.get("city")
+            or address.get("municipality")
+            or "Current location"
+        )
+        return {
+            "city": city,
+            "region": str(address.get("state") or address.get("region") or ""),
+            "country": str(address.get("country") or ""),
+        }
+    except Exception:
+        return {"city": "Current location", "region": "", "country": ""}
+
+
+def invalidate_weather_cache() -> None:
+    for path in (CACHE_FILE, LOCATION_FILE):
+        try:
+            path.unlink()
+        except FileNotFoundError:
+            pass
+
+
 def current_location() -> dict:
+    geoclue = geoclue_location()
+    if geoclue:
+        return geoclue
+
     now = time.time()
     try:
         if LOCATION_FILE.exists():
@@ -45,6 +169,7 @@ def current_location() -> dict:
         "city": city,
         "region": region,
         "country": country,
+        "source": "ip",
         "timestamp": now,
     }
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
@@ -89,6 +214,9 @@ def condition_name(code: int) -> str:
 def read_cached() -> dict | None:
     try:
         cached = json.loads(CACHE_FILE.read_text(encoding="utf-8"))
+        text = str(cached.get("text", ""))
+        if " · " not in text:
+            return None
         if time.time() - float(cached.get("timestamp", 0)) < WEATHER_TTL:
             return cached
     except (OSError, json.JSONDecodeError, ValueError):
@@ -119,8 +247,9 @@ def fetch_weather(location: dict) -> dict:
     daily = forecast["daily"]
     code = int(current["weather_code"])
 
+    location_text = str(location["city"])
     result = {
-        "text": f'{weather_icon(code, bool(current["is_day"]))} {round(float(current["temperature_2m"]))}°C',
+        "text": f'{location_text} · {weather_icon(code, bool(current["is_day"]))} {round(float(current["temperature_2m"]))}°C',
         "tooltip": (
             f'{location["city"]}'
             + (f', {location["region"]}' if location["region"] else '')
@@ -155,7 +284,19 @@ def fallback_output() -> dict:
     }
 
 
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description="Automatic weather status provider")
+    parser.add_argument("--status", action="store_true")
+    return parser
+
+
 def main() -> None:
+    args = build_parser().parse_args()
+
+    if args.status:
+        print(json.dumps(geoclue_location() or {"source": "IP geolocation"}))
+        return
+
     cached = read_cached()
     if cached:
         print(json.dumps(cached))
