@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: Test and validate
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Deploy repository to the expected config path
+        run: |
+          mkdir -p "$HOME/.config"
+          ln -s "$GITHUB_WORKSPACE" "$HOME/.config/hypr"
+
+      - name: Install Lua syntax checker
+        run: sudo apt-get update && sudo apt-get install --yes lua5.4
+
+      - name: Run test suite
+        run: python3 scripts/core/rice_maintenance.py test
+
+      - name: Validate configuration
+        run: python3 scripts/core/rice_maintenance.py validate
+
+      - name: Test installer dry run
+        run: ./setup.sh --dry-run --skip-packages
