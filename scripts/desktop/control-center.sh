@@ -85,6 +85,8 @@ show_display_menu() {
     cat << 'EOF'
 <span color="#EBCB8B"><b>󰌍  [Back to Control Center]              </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Return to top-level menu</span>
 <span color="#AAAAAA"><b>󰍹  Display Manager                       </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Manage layouts, resolution, scale, and orientation</span>
+<span color="#AAAAAA"><b>󰖔  Night Light / Blue-Light Filter       </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Warm color temperature presets and toggle</span>
+<span color="#AAAAAA"><b>󰏘  Theme Switcher (Wallpaper Sync)       </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Switch presets or sync colors from wallpaper</span>
 <span color="#AAAAAA"><b>󰸉  Wallpaper Selector                    </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Browse and switch desktop wallpapers</span>
 <span color="#AAAAAA"><b>󰔎  Synchronize GTK Dark Theme            </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Re-apply Adwaita-dark and icon tokens</span>
 <span color="#AAAAAA"><b>󰃠  Set Brightness to 100% (Maximum)      </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Maximize panel backlight</span>
@@ -121,6 +123,9 @@ show_capture_menu() {
 <span color="#AAAAAA"><b>󰹑  Region Screenshot                     </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Interactive area selection (grim/slurp)</span>
 <span color="#AAAAAA"><b>󰹑  Fullscreen Screenshot                 </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Capture entire active display</span>
 <span color="#AAAAAA"><b>󰹑  Screenshot Menu                       </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Open full capture options menu</span>
+<span color="#AAAAAA"><b>󰴑  Extract Text from Region (OCR)        </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Copy text from selected screen area</span>
+<span color="#AAAAAA"><b>󰈊  Pick Screen Color                     </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Copy hex color under cursor to clipboard</span>
+<span color="#AAAAAA"><b>󰑊  Screen Recording                      </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Record region or fullscreen video</span>
 <span color="#AAAAAA"><b>󰌌  Keybindings Reference (Rofi)          </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Searchable modal shortcut reference</span>
 <span color="#AAAAAA"><b>󰌌  Keybindings Cheatsheet (Window)       </b></span> <span color="#333333">│</span> <span color="#D5D5D5">Floating terminal cheatsheet</span>
 EOF
@@ -180,6 +185,12 @@ handle_action() {
             ;;
         *"Display Manager"*)
             "${HARDWARE_SCRIPTS}/display-manager.py" &
+            ;;
+        *"Night Light"*)
+            "${HARDWARE_SCRIPTS}/night-light.py" --menu &
+            ;;
+        *"Theme Switcher"*)
+            "${WALLPAPER_SCRIPTS}/theme-switcher.py" --menu &
             ;;
         *"Screen Timeout / Idle Management"*)
             "${SESSION_SCRIPTS}/idle-manager.py" --menu &
@@ -281,6 +292,15 @@ handle_action() {
             ;;
         *"Screenshot Menu"*)
             "${SESSION_SCRIPTS}/screenshot.sh" menu &
+            ;;
+        *"Extract Text from Region"*)
+            "${SESSION_SCRIPTS}/screenshot.sh" ocr &
+            ;;
+        *"Pick Screen Color"*)
+            "${SESSION_SCRIPTS}/screenshot.sh" color &
+            ;;
+        *"Screen Recording"*)
+            "${SESSION_SCRIPTS}/screen-record.sh" menu &
             ;;
         *"Keybindings Reference (Rofi)"*|*"Keybindings Reference"*)
             "${DESKTOP_SCRIPTS}/keybindings-menu.sh" &

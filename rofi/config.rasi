@@ -33,6 +33,8 @@ configuration {
     spacing: 0;
 }
 
+@import "colors.rasi"
+
 window {
     width: 480px;
     background-color: @bg;

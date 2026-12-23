@@ -82,13 +82,15 @@ Hyprland 0.57.2+ runs natively with a modular Lua architecture under `~/.config/
 │   ├── autostart.lua         # Background daemons, Polkit, Waybar, Dunst, etc.
 │   ├── env.lua               # Wayland environment variables & cursor synchronization
 │   ├── appearance.lua        # Compositor layout, borders, rounding, shadows & blur
+│   ├── theme-colors.lua      # Managed color overrides from theme-switcher.py
 │   ├── animations.lua        # Custom quintic & cubic Bezier animation curves
 │   ├── rules.lua             # Window rules, dialog centering & layer blur rules
 │   ├── app-placement.lua     # Optional app-specific workspace placement rules
 │   └── keybinds.lua          # Keyboard shortcuts & window dispatchers
 ├── waybar/                   # Active Waybar configuration
-│   ├── config.jsonc          # Modular widgets, PipeWire, power profiles, battery
-│   └── style.css             # Minimalist charcoal stylesheet with hover transitions
+│   ├── config.jsonc          # Modular widgets, PipeWire, media, recording, battery
+│   ├── colors.css            # Managed color tokens from theme-switcher.py
+│   └── style.css             # Minimalist stylesheet with hover & pulse transitions
 ├── rofi/                     # Rofi Wayland application & control menus
 │   ├── launcher.rasi         # Primary app launcher theme
 │   ├── command-center.rasi   # Rice Control Center theme
@@ -116,12 +118,17 @@ Hyprland 0.57.2+ runs natively with a modular Lua architecture under `~/.config/
 │   ├── bluetooth-agent.py    # D-Bus pairing & authentication agent
 │   ├── quick-settings.py     # GTK quick-settings popup and live system controls
 │   ├── quick-settings-status.py # Waybar connectivity/audio/battery status
+│   ├── keybindings-data.py   # Dynamic keybindings reader (hyprctl / Lua fallback)
 │   ├── weather-status.py     # Location-aware weather provider for Waybar
+│   ├── media-status.py       # MPRIS media status and playback controller
+│   ├── night-light.py        # Persistent night-light (hyprsunset / wlsunset) controller
 │   ├── wallpaper-selector.sh # Rofi wallpaper thumbnail chooser
 │   ├── set-wallpaper.sh      # Hyprpaper IPC reload & Hyprlock persistence
+│   ├── theme-switcher.py     # Presets & wallpaper-synced theme generator
 │   ├── clipboard-menu.sh     # Cliphist history browser
 │   ├── clipboard-daemon.sh   # Background clipboard listener
-│   ├── screenshot.sh         # Grim + Slurp region, window & full capture
+│   ├── screenshot.sh         # Grim + Slurp capture, OCR & color picker
+│   ├── screen-record.sh      # Region/fullscreen recording (gpu-screen-recorder / wf-recorder)
 │   ├── volume.sh             # PipeWire volume & microphone controller
 │   ├── brightness.sh         # Display backlight controller (brightnessctl)
 │   ├── notification-toggle.sh# Do Not Disturb toggle
@@ -138,12 +145,14 @@ Hyprland 0.57.2+ runs natively with a modular Lua architecture under `~/.config/
 │   └── hyprpaper.conf
 ├── hyprclock/                # Hyprclock configuration
 │   └── hyprclock.conf
-├── state/                    # Persistent display, idle, session, and wallpaper state
+├── state/                    # Persistent display, idle, theme, session, and wallpaper state
 │   ├── current_wallpaper
 │   ├── display-preferences.json
 │   ├── display-profiles.json
 │   ├── idle-settings.json
-│   └── session-presets.json
+│   ├── night-light.json
+│   ├── session-presets.json
+│   └── theme.json
 └── wallpapers/               # Curated wallpaper library
 ```
 
@@ -162,13 +171,17 @@ Use one implementation as the owner of a feature; keybindings, Waybar, and menus
 | Area | Behavior owner | Entry points and saved state |
 | --- | --- | --- |
 | Compositor appearance, animation, window rules, monitors | `lua/appearance.lua`, `lua/animations.lua`, `lua/rules.lua`, `lua/monitors.lua` | Loaded by `hyprland.lua`; reference configs under `hyprland/legacy/` are inactive |
-| Keyboard shortcuts | `lua/keybinds.lua` | The two keybinding reference UIs in `scripts/desktop/keybindings-menu.sh` and `scripts/desktop/keybindings-window.sh` repeat shortcut descriptions by hand; update them alongside the Lua bindings |
+| Keyboard shortcuts | `lua/keybinds.lua` | Dynamically read by `scripts/desktop/keybindings-data.py` (`hyprctl binds -j` with Lua fallback) for `keybindings-menu.sh` and `keybindings-window.sh` |
 | Waybar and Quick Controls | `waybar/config.jsonc`, `scripts/desktop/quick-settings.py` | Status formatting lives in `scripts/desktop/quick-settings-status.py`; weather formatting lives in `scripts/desktop/weather-status.py`; CSS in `waybar/style.css` |
 | Philippine earthquake alerts | `scripts/session/earthquake-notifier.py` | Polls USGS every 60 seconds, sends Dunst desktop alerts, and optionally sends Telegram alerts |
 | Displays | `scripts/hardware/display-manager.py` | Keybindings, Control Center, and session presets; preferences in `state/display-preferences.json` and `state/display-profiles.json` |
 | Audio | `scripts/hardware/audio-menu.sh`, `scripts/hardware/audio-manager.py` | Quick Controls and keybindings; audio device actions live in the manager/menu scripts |
 | Idle and session presets | `scripts/session/idle-manager.py`, `scripts/session/session-presets.py` | Control Center; settings and presets in `state/idle-settings.json` and `state/session-presets.json` |
 | Wallpapers | `scripts/wallpaper/` | Selector and restore entry points; current selection in `state/current_wallpaper` |
+| Theme switcher | `scripts/wallpaper/theme-switcher.py` | Control Center (`Super + Alt + T`), `set-wallpaper.sh` auto-sync hook; state in `state/theme.json` |
+| Night Light | `scripts/hardware/night-light.py` | Quick Controls, Control Center, `Super + Alt + N`, autostart; state in `state/night-light.json` |
+| MPRIS media controls | `scripts/hardware/media-status.py` | Waybar `custom/media`, Quick Controls, media hotkeys |
+| Capture & recording | `scripts/session/screenshot.sh`, `scripts/session/screen-record.sh` | Keybindings, Control Center, Waybar `custom/recording` |
 | Diagnostics and recovery | `scripts/core/rice_maintenance.py` via `scripts/rice` | `rice validate`, `rice doctor`, snapshots, and activity logging |
 
 When changing a feature, start at its behavior owner, then update callers or documentation as needed. Before removing a legacy file or compatibility symlink, search the repo for references and preserve any installer, snapshot, or migration behavior that still uses it.
@@ -323,17 +336,24 @@ The Philippine earthquake watcher polls USGS every 60 seconds for events inside 
 
 ---
 
-### 8. Screenshot & Capture Suite
+### 8. Screenshot, Capture & Screen Recording Suite
 * **Interactive Area**: Press <kbd>Print</kbd>
 * **Fullscreen**: Press <kbd>Super</kbd> + <kbd>Print</kbd>
 * **Capture Menu**: Press <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>C</kbd>
-* **Script**: `~/.config/hypr/scripts/session/screenshot.sh`
+* **Extract Text (OCR)**: Press <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd> *(requires `tesseract` + `tesseract-data-eng`)*
+* **Pick Screen Color**: Press <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd> *(uses `hyprpicker`, with `magick` fallback)*
+* **Screen Recording**: Press <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>R</kbd> *(requires `gpu-screen-recorder` or `wf-recorder`)*
+* **Scripts**: `~/.config/hypr/scripts/session/screenshot.sh` & `screen-record.sh`
 * **What it does**:
-  * Uses `grim` and `slurp` for Wayland capture, then opens region captures in `swappy` for annotation before saving.
-  * Captured images are automatically saved to `~/Pictures/Screenshots/` with timestamped filenames.
-  * Images are simultaneously copied to the Wayland clipboard (`wl-copy`).
-  * Triggers a Dunst notification with an interactive thumbnail preview.
-  * The menu mode supports Region, Window (auto-detects focused window geometry), Fullscreen, and 5-second delayed capture.
+  * Uses `grim` and `slurp` for Wayland capture, then opens region captures in `swappy` for annotation before saving to `~/Pictures/Screenshots/` and copying to the clipboard.
+  * OCR extracts text from a selected screen region directly to the clipboard via `wl-copy`.
+  * Color picker copies the clicked pixel's hex color (`#RRGGBB`) to the clipboard.
+  * Screen recording supports region/fullscreen capture with optional audio, saves MP4s to `~/Videos/Recordings/`, copies the file path on stop, and displays a pulsing `custom/recording` indicator on Waybar (click to stop).
+
+### 8b. Night Light & Wallpaper-Synced Theme Switcher
+* **Night Light**: Toggle with <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>N</kbd>, Quick Controls (switch + `2500K–6500K` slider), or Control Center → **Display & Appearance**. Managed by [night-light.py](file:///home/darkglitch/.config/hypr/scripts/hardware/night-light.py) using `hyprsunset` (preferred) or `wlsunset`, persisted in `state/night-light.json`, and restored at startup.
+* **Theme Switcher**: Open with <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>T</kbd> or Control Center → **Display & Appearance**. Managed by [theme-switcher.py](file:///home/darkglitch/.config/hypr/scripts/wallpaper/theme-switcher.py) with built-in dark presets (`minimal-dark`, `tokyo-night`, `catppuccin-mocha`, `nord-slate`, `gruvbox-dark`, `emerald-obsidian`), wallpaper palette extraction via ImageMagick (`magick`), and optional auto-sync triggered by `set-wallpaper.sh`. Generates `waybar/colors.css`, `rofi/colors.rasi`, `kitty/colors.conf`, and `lua/theme-colors.lua`, and updates `dunst/dunstrc` colors cleanly.
+* **MPRIS Media Controls**: Handled by [media-status.py](file:///home/darkglitch/.config/hypr/scripts/hardware/media-status.py) via `playerctl`, wired to hardware media keys, Quick Controls' **MEDIA** card, and Waybar's `custom/media` module (auto-hidden when nothing is playing).
 
 ---
 
@@ -436,6 +456,8 @@ The Philippine earthquake watcher polls USGS every 60 seconds for events inside 
 | Shortcut | Action | Description |
 | :--- | :--- | :--- |
 | <kbd>Super</kbd> + <kbd>W</kbd> / <kbd>Super</kbd> + <kbd>Q</kbd> | Close Window | Closes active window |
+| <kbd>Super</kbd> + <kbd>M</kbd> | Minimize (Genie) | Minimizes focused window with Genie effect |
+| <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>M</kbd> | Restore (Genie) | Restores last minimized window |
 | <kbd>Super</kbd> + <kbd>T</kbd> / <kbd>Super</kbd> + <kbd>V</kbd> | Toggle Floating | Switches window between tiling and floating |
 | <kbd>Super</kbd> + <kbd>F</kbd> | Fullscreen | Clean fullscreen mode (no status bar) |
 | <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>F</kbd> | Maximize | Maximizes window while keeping status bar |
@@ -460,6 +482,8 @@ Workspace shortcuts now cover 1–10 to match the Display Manager; use <kbd>Supe
 | <kbd>Super</kbd> + <kbd>1</kbd> .. <kbd>9</kbd>, <kbd>0</kbd> | Switch Workspace | Jumps to workspace 1 through 10; <kbd>0</kbd> selects workspace 10 |
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>1</kbd> .. <kbd>9</kbd>, <kbd>0</kbd> | Move to Workspace | Moves focused window to workspace and follows |
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>Alt</kbd> + <kbd>1</kbd> .. <kbd>9</kbd>, <kbd>0</kbd> | Move Silently | Moves focused window to workspace without following |
+| <kbd>Super</kbd> + <kbd>S</kbd> | Toggle Scratchpad | Shows or hides the `scratchpad` special workspace |
+| <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>S</kbd> | Send to Scratchpad | Moves focused window to `special:scratchpad` |
 | <kbd>Super</kbd> + <kbd>Tab</kbd> | Next Workspace | Switches to next workspace (`e+1`) |
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>Tab</kbd> | Prev Workspace | Switches to previous workspace (`e-1`) |
 | <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>Tab</kbd> | Previous Workspace| Switches to the most recently active workspace |
@@ -472,6 +496,9 @@ Workspace shortcuts now cover 1–10 to match the Display Manager; use <kbd>Supe
 | <kbd>Super</kbd> + <kbd>L</kbd> / <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>L</kbd> | Lock Screen | Locks desktop immediately with Hyprlock |
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>R</kbd> | Reload Desktop | Reloads the selected bar (Waybar by default) and Hyprland configuration |
 | <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>A</kbd> | Audio Switcher | Opens PipeWire audio sink and source switcher |
+| <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>B</kbd> | Battery History | Opens battery analytics and history window |
+| <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>N</kbd> | Night Light | Toggles blue-light filter (`hyprsunset` / `wlsunset`) |
+| <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>T</kbd> | Theme Switcher | Opens preset & wallpaper-synced theme selector |
 | <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>D</kbd> | Toggle DND | Toggles notification Do Not Disturb mode |
 | <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>N</kbd> | Notification History | Opens the Rofi notification history |
 | <kbd>Super</kbd> + <kbd>N</kbd> | Pop Notification | Displays the most recent notification |
@@ -481,14 +508,17 @@ Workspace shortcuts now cover 1–10 to match the Display Manager; use <kbd>Supe
 | Shortcut | Action | Description |
 | :--- | :--- | :--- |
 | <kbd>Super</kbd> + <kbd>K</kbd> | Shortcuts Menu | Opens the searchable Rofi keybindings menu |
-| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>K</kbd> | Cheatsheet Window | Opens the Rofi keybindings menu |
+| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>K</kbd> | Cheatsheet Window | Opens the floating terminal keybindings cheatsheet |
 | <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>W</kbd> | Wallpaper Selector | Visual thumbnail wallpaper browser |
 | <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>Space</kbd> | Wallpaper Selector | Alternative shortcut for wallpaper selector |
 | <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>V</kbd> | Clipboard History | Opens clipboard history manager |
 | <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>V</kbd> | Clear Clipboard | Wipes all stored clipboard history |
 | <kbd>Print</kbd> | Region Screenshot | Interactive area capture to file & clipboard |
 | <kbd>Super</kbd> + <kbd>Print</kbd> | Full Screenshot | Captures entire display to file & clipboard |
-| <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>C</kbd> | Screenshot Menu | Capture menu (Region, Window, Full, Delay) |
+| <kbd>Super</kbd> + <kbd>Ctrl</kbd> + <kbd>C</kbd> | Screenshot Menu | Capture menu (Region, Window, Full, Delay, OCR, Color) |
+| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>O</kbd> | OCR Capture | Extract text from selected region to clipboard |
+| <kbd>Super</kbd> + <kbd>Shift</kbd> + <kbd>P</kbd> | Color Picker | Copy clicked screen pixel hex color to clipboard |
+| <kbd>Super</kbd> + <kbd>Alt</kbd> + <kbd>R</kbd> | Screen Recording | Start/stop recording or open recording menu |
 
 ### Hardware Media Keys
 | Key | Action | Description |
@@ -499,6 +529,10 @@ Workspace shortcuts now cover 1–10 to match the Display Manager; use <kbd>Supe
 | <kbd>Alt</kbd> + `XF86AudioLowerVolume` | Fine Volume Down | Fine volume adjustment (-1%) |
 | `XF86AudioMute` | Mute Audio | Toggles output audio mute |
 | `XF86AudioMicMute` | Mute Microphone | Toggles microphone mute |
+| `XF86AudioPlay` / `XF86AudioPause` | Play / Pause | Toggles active MPRIS media playback (works locked) |
+| `XF86AudioNext` | Next Track | Skips to next media track (works locked) |
+| `XF86AudioPrev` | Previous Track | Returns to previous media track (works locked) |
+| `XF86AudioStop` | Stop Media | Stops active media playback (works locked) |
 | `XF86MonBrightnessUp` | Brightness Up | Raises backlight (+5%) |
 | `XF86MonBrightnessDown` | Brightness Down | Lowers backlight (-5%) |
 | <kbd>Alt</kbd> + `XF86MonBrightnessUp` | Fine Brightness Up | Fine backlight adjustment (+1%) |
@@ -516,6 +550,8 @@ The active Waybar provides these mouse interactions:
 | :--- | :--- | :--- | :--- |
 | **Workspaces** | Activate workspace | — | — |
 | **Window title** | — | — | — |
+| **Media (`custom/media`)** | Play / Pause | Next track | Previous / Next track |
+| **Recording (`custom/recording`)** | Stop active recording | — | — |
 | **Quick Controls** | Open the GTK layer-shell panel | — | — |
 | **Clock** | Show calendar tooltip | Toggle alternate time format | Change calendar month |
 | **Power (`󰐥`)** | Open System Power Menu | — | — |

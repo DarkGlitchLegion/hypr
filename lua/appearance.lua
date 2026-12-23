@@ -4,6 +4,11 @@
 -- Palette: Charcoal #0C0D10 | Slate #17191F | Accent #AAAAAA
 -- =====================================================
 
+local ok_theme, theme_colors = pcall(dofile, Desktop.config .. "/lua/theme-colors.lua")
+if not ok_theme or type(theme_colors) ~= "table" then
+    theme_colors = {}
+end
+
 hl.config({
     general = {
         gaps_in  = 4,
@@ -11,8 +16,8 @@ hl.config({
         border_size = 1,
 
         col = {
-            active_border   = "rgba(aaaaaaff)",
-            inactive_border = "rgba(333333aa)",
+            active_border   = theme_colors.active_border   or "rgba(aaaaaaff)",
+            inactive_border = theme_colors.inactive_border or "rgba(333333aa)",
         },
 
         layout = "dwindle",
@@ -26,11 +31,11 @@ hl.config({
     group = {
         groupbar = {
             col = {
-                active = "rgba(333340ff)",
-                inactive = "rgba(17191fff)",
+                active   = theme_colors.group_active   or "rgba(333340ff)",
+                inactive = theme_colors.group_inactive or "rgba(17191fff)",
             },
-            text_color = "rgba(d5d5d5ff)",
-            text_color_inactive = "rgba(aaaaaaff)",
+            text_color          = theme_colors.group_text          or "rgba(d5d5d5ff)",
+            text_color_inactive = theme_colors.group_text_inactive or "rgba(aaaaaaff)",
         },
     },
 
@@ -44,7 +49,7 @@ hl.config({
             enabled      = true,
             range        = 24,       -- larger penumbra like macOS shadows
             render_power = 3,        -- smoother gradient falloff
-            color        = "rgba(0c0d10cc)",   -- #0C0D10 at ~80% — dark charcoal
+            color        = theme_colors.shadow or "rgba(0c0d10cc)",   -- #0C0D10 at ~80% — dark charcoal
             offset       = "0 4",    -- subtle downward cast matching macOS light model
         },
 

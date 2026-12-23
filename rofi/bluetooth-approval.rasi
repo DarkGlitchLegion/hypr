@@ -24,6 +24,8 @@ configuration {
     spacing:          0;
 }
 
+@import "colors.rasi"
+
 window {
     width:            560px;
     height:           270px;

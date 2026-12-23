@@ -1,0 +1,10 @@
+/* Managed by scripts/wallpaper/theme-switcher.py — do not edit manually */
+* {
+    bg:         #0C0D10;
+    bg-alt:     #17191F;
+    surface:    #202126;
+    fg:         #D5D5D5;
+    fg-dim:     #888888;
+    accent:     #AAAAAA;
+    border-col: #333333;
+}

@@ -365,13 +365,30 @@ class CategorizedScriptTests(unittest.TestCase):
 
     def test_keybinding_references_include_recent_active_bindings(self) -> None:
         keybinds = (ROOT / "lua" / "keybinds.lua").read_text(encoding="utf-8")
-        interactive = (SCRIPTS / "desktop" / "keybindings-menu.sh").read_text(encoding="utf-8")
-        cheatsheet = (SCRIPTS / "desktop" / "keybindings-window.sh").read_text(encoding="utf-8")
+        interactive_script = (SCRIPTS / "desktop" / "keybindings-menu.sh").read_text(encoding="utf-8")
+        cheatsheet_script = (SCRIPTS / "desktop" / "keybindings-window.sh").read_text(encoding="utf-8")
+        self.assertIn("keybindings-data.py", interactive_script)
+        self.assertIn("keybindings-data.py", cheatsheet_script)
+        data_script = SCRIPTS / "desktop" / "keybindings-data.py"
+        interactive = subprocess.run(
+            ["python3", str(data_script), "--format", "rofi"],
+            capture_output=True, text=True, check=True,
+        ).stdout
+        cheatsheet = subprocess.run(
+            ["python3", str(data_script), "--format", "text"],
+            capture_output=True, text=True, check=True,
+        ).stdout
         for lua_key, visible_key in (
             ('mainMod .. " + CTRL + B"', "Super + Ctrl + B"),
             ('mainMod .. " + M"', "Super + M"),
             ('mainMod .. " + ALT + M"', "Super + Alt + M"),
             ('mainMod .. " + CTRL + SPACE"', "Super + Ctrl + Space"),
+            ('mainMod .. " + S"', "Super + S"),
+            ('mainMod .. " + ALT + R"', "Super + Alt + R"),
+            ('mainMod .. " + SHIFT + O"', "Super + Shift + O"),
+            ('mainMod .. " + SHIFT + P"', "Super + Shift + P"),
+            ('mainMod .. " + ALT + N"', "Super + Alt + N"),
+            ('mainMod .. " + ALT + T"', "Super + Alt + T"),
         ):
             with self.subTest(key=visible_key):
                 self.assertIn(lua_key, keybinds)

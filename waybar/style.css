@@ -1,3 +1,5 @@
+@import "colors.css";
+
 * {
     font-family: "JetBrainsMono Nerd Font", monospace;
     font-size: 11px;
@@ -10,18 +12,18 @@
 }
 
 window#waybar {
-    background-color: rgba(12, 13, 16, 0.90);
-    border: 1px solid #333333;
+    background-color: @bg_alpha;
+    border: 1px solid @border_col;
     border-radius: 8px;
-    color: #D5D5D5;
+    color: @fg;
     transition-property: background-color, border-color, opacity;
     transition-duration: 0.25s;
     transition-timing-function: cubic-bezier(0.25, 1.0, 0.5, 1.0);
 }
 
 #workspaces {
-    background-color: #17191F;
-    border: 1px solid #2A2B30;
+    background-color: @bg_alt;
+    border: 1px solid @border_subtle;
     border-radius: 8px;
     margin: 3px 4px;
     padding: 0 4px;
@@ -29,55 +31,55 @@ window#waybar {
 
 #workspaces button {
     padding: 2px 8px;
-    color: #888888;
+    color: @fg_dim;
     background-color: transparent;
     border-radius: 4px;
     transition: all 0.18s cubic-bezier(0.25, 1.0, 0.5, 1.0);
 }
 
 #workspaces button:hover {
-    background-color: #202126;
-    color: #D5D5D5;
+    background-color: @surface;
+    color: @fg;
 }
 
 #workspaces button.active {
-    color: #0C0D10;
-    background-color: #AAAAAA;
+    color: @bg;
+    background-color: @accent;
     font-weight: 700;
 }
 
 #workspaces button.urgent {
-    color: #D5D5D5;
-    background-color: #BF616A;
+    color: @fg;
+    background-color: @urgent;
 }
 
 #window {
-    color: #888888;
+    color: @fg_dim;
     font-weight: 500;
     padding: 0 10px;
 }
 
 /* ── Quick Settings cluster ───────────────────────────────────── */
 #custom-quick-settings {
-    background-color: #17191F;
-    border: 1px solid #2A2B30;
+    background-color: @bg_alt;
+    border: 1px solid @border_subtle;
     border-radius: 8px;
     padding: 5px 12px;
     margin: 3px 2px;
-    color: #D5D5D5;
+    color: @fg;
     transition: all 0.18s cubic-bezier(0.25, 1.0, 0.5, 1.0);
     letter-spacing: 2px;   /* breathable icon spacing */
     font-size: 13px;
 }
 
 #custom-quick-settings:hover {
-    background-color: #202126;
-    border-color: #333333;
+    background-color: @surface;
+    border-color: @border_col;
 }
 
 /* Security-based accent — class set via alt field in JSON */
 #custom-quick-settings.sec-running {
-    border-color: rgba(163, 190, 140, 0.35);
+    border-color: @ok_col;
 }
 
 /* ── Weather ─────────────────────────────────────────────────── */
@@ -87,62 +89,128 @@ window#waybar {
     border-radius: 0;
     padding: 5px 10px;
     margin: 3px 2px;
-    color: #D5D5D5;
+    color: @fg;
     transition: all 0.18s cubic-bezier(0.25, 1.0, 0.5, 1.0);
 }
 
 #custom-weather:hover {
-    background-color: #202126;
-    border-color: #333333;
+    background-color: @surface;
+    border-color: @border_col;
 }
 
 #custom-weather.weather-offline {
-    color: #888888;
+    color: @fg_dim;
+}
+
+/* ── MPRIS Media indicator ───────────────────────────────────── */
+#custom-media {
+    background-color: transparent;
+    border-radius: 6px;
+    padding: 4px 10px;
+    margin: 3px 2px;
+    color: @fg_dim;
+    transition: all 0.18s cubic-bezier(0.25, 1.0, 0.5, 1.0);
+}
+
+#custom-media.playing {
+    color: @accent;
+    background-color: @bg_alt;
+    border: 1px solid @border_subtle;
+}
+
+#custom-media.paused {
+    color: @fg_dim;
+    background-color: @bg_alt;
+    border: 1px solid @border_subtle;
+}
+
+#custom-media:hover {
+    background-color: @surface;
+    border-color: @border_col;
+}
+
+#custom-media.hidden {
+    padding: 0;
+    margin: 0;
+    border: none;
+    min-width: 0;
+}
+
+/* ── Screen Recording indicator ──────────────────────────────── */
+@keyframes recording-pulse {
+    0% { opacity: 1.0; }
+    50% { opacity: 0.45; }
+    100% { opacity: 1.0; }
+}
+
+#custom-recording {
+    padding: 0;
+    margin: 0;
+    border: none;
+    min-width: 0;
+}
+
+#custom-recording.recording {
+    background-color: @bg_alt;
+    border: 1px solid @urgent;
+    border-radius: 8px;
+    padding: 4px 10px;
+    margin: 3px 2px;
+    color: @urgent;
+    font-weight: 700;
+    animation: recording-pulse 1.4s ease-in-out infinite;
+}
+
+#custom-recording.hidden {
+    padding: 0;
+    margin: 0;
+    border: none;
+    min-width: 0;
 }
 
 /* ── Clock & Power (retained) ─────────────────────────────────── */
 #clock,
 #custom-power {
-    background-color: #17191F;
-    border: 1px solid #2A2B30;
+    background-color: @bg_alt;
+    border: 1px solid @border_subtle;
     border-radius: 8px;
     padding: 5px 10px;
     margin: 3px 2px;
-    color: #D5D5D5;
+    color: @fg;
     transition: all 0.18s cubic-bezier(0.25, 1.0, 0.5, 1.0);
 }
 
 #clock:hover,
 #custom-power:hover {
-    background-color: #202126;
-    border-color: #333333;
+    background-color: @surface;
+    border-color: @border_col;
 }
 
 #clock {
-    color: #D5D5D5;
+    color: @fg;
     font-weight: 600;
 }
 
 #custom-power {
-    color: #AAAAAA;
+    color: @accent;
     font-weight: 700;
     padding: 2px 10px;
 }
 
 #custom-power:hover {
     color: #FFFFFF;
-    background-color: #202126;
-    border-color: #AAAAAA;
+    background-color: @surface;
+    border-color: @accent;
 }
 
 tooltip {
-    background: #17191F;
-    border: 1px solid #333333;
+    background: @bg_alt;
+    border: 1px solid @border_col;
     border-radius: 6px;
 }
 
 tooltip label {
-    color: #D5D5D5;
+    color: @fg;
     font-size: 11px;
     padding: 6px;
 }
@@ -160,8 +228,8 @@ window#hypr-quick-settings {
 }
 
 #qs-root {
-    background-color: rgba(12, 13, 16, 0.96);
-    border: 1px solid #2a2b30;
+    background-color: @bg_popup;
+    border: 1px solid @border_subtle;
     border-radius: 12px;
     padding: 14px;
     min-width: 320px;
@@ -170,7 +238,7 @@ window#hypr-quick-settings {
 #qs-root .section-label {
     font-size: 10px;
     font-weight: 700;
-    color: #555560;
+    color: @fg_dim;
     letter-spacing: 1px;
     margin-top: 10px;
     margin-bottom: 4px;
@@ -178,8 +246,8 @@ window#hypr-quick-settings {
 }
 
 #qs-root .toggle-row {
-    background-color: #17191F;
-    border: 1px solid #202126;
+    background-color: @bg_alt;
+    border: 1px solid @surface;
     border-radius: 8px;
     padding: 6px 10px;
     margin: 2px 0;
@@ -187,17 +255,17 @@ window#hypr-quick-settings {
 }
 
 #qs-root .toggle-row:hover {
-    background-color: #202126;
-    border-color: #333340;
+    background-color: @surface;
+    border-color: @border_col;
 }
 
 #qs-root .toggle-label {
-    color: #D5D5D5;
+    color: @fg;
     font-size: 11px;
 }
 
 #qs-root .toggle-sub {
-    color: #666672;
+    color: @fg_dim;
     font-size: 10px;
 }
 
@@ -205,7 +273,7 @@ window#hypr-quick-settings {
     min-height: 18px;
     min-width: 36px;
     border-radius: 9px;
-    background-color: #333340;
+    background-color: @border_col;
     border: none;
     outline: none;
     box-shadow: none;
@@ -213,21 +281,21 @@ window#hypr-quick-settings {
 }
 
 #qs-root switch:checked {
-    background-color: #AAAAAA;
+    background-color: @accent;
 }
 
 #qs-root switch slider {
     min-height: 14px;
     min-width: 14px;
     border-radius: 7px;
-    background-color: #D5D5D5;
+    background-color: @fg;
     border: none;
     box-shadow: none;
     margin: 2px;
 }
 
 #qs-root switch:checked slider {
-    background-color: #0C0D10;
+    background-color: @bg;
 }
 
 #qs-root .slider-row {
@@ -236,7 +304,7 @@ window#hypr-quick-settings {
 }
 
 #qs-root .slider-icon {
-    color: #888888;
+    color: @fg_dim;
     font-size: 13px;
     min-width: 20px;
 }
@@ -246,18 +314,18 @@ window#hypr-quick-settings {
 }
 
 #qs-root scale trough {
-    background-color: #202126;
+    background-color: @surface;
     border-radius: 4px;
     min-height: 4px;
 }
 
 #qs-root scale trough highlight {
-    background-color: #AAAAAA;
+    background-color: @accent;
     border-radius: 4px;
 }
 
 #qs-root scale slider {
-    background-color: #D5D5D5;
+    background-color: @fg;
     border-radius: 50%;
     min-height: 14px;
     min-width: 14px;
@@ -276,8 +344,8 @@ window#hypr-quick-settings {
 }
 
 #qs-root .stat-tile {
-    background-color: #17191F;
-    border: 1px solid #202126;
+    background-color: @bg_alt;
+    border: 1px solid @surface;
     border-radius: 8px;
     padding: 8px 10px;
     margin: 2px;
@@ -286,77 +354,112 @@ window#hypr-quick-settings {
 }
 
 #qs-root .stat-tile:hover {
-    background-color: #202126;
-    border-color: #333340;
+    background-color: @surface;
+    border-color: @border_col;
 }
 
 #qs-root .stat-icon {
-    color: #AAAAAA;
+    color: @accent;
     font-size: 14px;
     font-weight: 400;
 }
 
 #qs-root .stat-value {
-    color: #D5D5D5;
+    color: @fg;
     font-size: 12px;
     font-weight: 600;
 }
 
 #qs-root .stat-name {
-    color: #555560;
+    color: @fg_dim;
     font-size: 9px;
     font-weight: 600;
     letter-spacing: 0.5px;
 }
 
 #qs-root .sec-running {
-    color: #A3BE8C;
+    color: @ok_col;
 }
 
 #qs-root .sec-stopped {
-    color: #888888;
+    color: @fg_dim;
 }
 
 #qs-root .sec-unavailable {
-    color: #BF616A;
+    color: @urgent;
 }
 
 #qs-root .qs-divider {
-    background-color: #202126;
+    background-color: @surface;
     min-height: 1px;
     margin: 8px 0;
 }
 
 #qs-root .qs-clock {
-    color: #D5D5D5;
+    color: @fg;
     font-size: 20px;
     font-weight: 600;
 }
 
 #qs-root .qs-date {
-    color: #666672;
+    color: @fg_dim;
     font-size: 10px;
 }
 
 #qs-root .traffic-card {
-    background-color: #17191F;
-    border: 1px solid #202126;
+    background-color: @bg_alt;
+    border: 1px solid @surface;
     border-radius: 8px;
     padding: 8px 10px;
 }
 
 #qs-root .traffic-status {
-    color: #888888;
+    color: @fg_dim;
     font-size: 10px;
 }
 
 #qs-root .traffic-speed {
-    color: #D5D5D5;
+    color: @fg;
     font-size: 12px;
     font-weight: 600;
 }
 
 #qs-root .traffic-total {
-    color: #777782;
+    color: @fg_dim;
     font-size: 9px;
+}
+
+#qs-root .media-card {
+    background-color: @bg_alt;
+    border: 1px solid @surface;
+    border-radius: 8px;
+    padding: 8px 10px;
+    margin: 2px 0;
+}
+
+#qs-root .media-title {
+    color: @fg;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+#qs-root .media-artist {
+    color: @fg_dim;
+    font-size: 10px;
+}
+
+#qs-root .media-btn {
+    background-color: @surface;
+    border: 1px solid @border_subtle;
+    border-radius: 6px;
+    color: @fg;
+    padding: 4px 10px;
+    min-width: 28px;
+    transition: all 0.15s ease;
+}
+
+#qs-root .media-btn:hover {
+    background-color: @border_col;
+    border-color: @accent;
+    color: #FFFFFF;
 }

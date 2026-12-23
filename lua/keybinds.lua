@@ -38,6 +38,12 @@ hl.bind(mainMod .. " + M",         hl.dsp.exec_cmd(genie_bin .. "/genie-minimize
 hl.bind(mainMod .. " + ALT + M",   hl.dsp.exec_cmd(genie_bin .. "/genie-restore"))
 
 -- -----------------------------------------------------
+-- 1c. Scratchpad (Special Workspace)
+-- -----------------------------------------------------
+hl.bind(mainMod .. " + S",         hl.dsp.exec_cmd("hyprctl dispatch togglespecialworkspace scratchpad"))
+hl.bind(mainMod .. " + ALT + S",   hl.dsp.exec_cmd("hyprctl dispatch movetoworkspace special:scratchpad"))
+
+-- -----------------------------------------------------
 -- 2. Window Management
 -- -----------------------------------------------------
 hl.bind(mainMod .. " + W",       hl.dsp.window.close())
@@ -98,6 +104,8 @@ hl.bind(mainMod .. " + ESCAPE",           hl.dsp.exec_cmd(scripts .. "/session/p
 hl.bind(mainMod .. " + CTRL + L",         hl.dsp.exec_cmd(lockscreen))
 hl.bind(mainMod .. " + L",                hl.dsp.exec_cmd(lockscreen))
 hl.bind(mainMod .. " + SHIFT + R",        hl.dsp.exec_cmd(scripts .. "/desktop/restart-bar.sh && hyprctl reload"))
+hl.bind(mainMod .. " + ALT + N",          hl.dsp.exec_cmd(scripts .. "/hardware/night-light.py --toggle --notify"))
+hl.bind(mainMod .. " + ALT + T",          hl.dsp.exec_cmd(scripts .. "/wallpaper/theme-switcher.py --menu"))
 hl.bind(mainMod .. " + CTRL + A",         hl.dsp.exec_cmd(scripts .. "/hardware/audio-menu.sh"))
 hl.bind(mainMod .. " + CTRL + B",         hl.dsp.exec_cmd("python3 " .. scripts .. "/session/battery-history.py"))
 hl.bind(mainMod .. " + SHIFT + D",        hl.dsp.exec_cmd(scripts .. "/session/notification-toggle.sh"))
@@ -117,6 +125,9 @@ hl.bind(mainMod .. " + CTRL + SHIFT + V",   hl.dsp.exec_cmd(scripts .. "/clipboa
 hl.bind("Print",                            hl.dsp.exec_cmd(scripts .. "/session/screenshot.sh region"))
 hl.bind(mainMod .. " + Print",              hl.dsp.exec_cmd(scripts .. "/session/screenshot.sh full"))
 hl.bind(mainMod .. " + CTRL + C",           hl.dsp.exec_cmd(scripts .. "/session/screenshot.sh menu"))
+hl.bind(mainMod .. " + SHIFT + O",          hl.dsp.exec_cmd(scripts .. "/session/screenshot.sh ocr"))
+hl.bind(mainMod .. " + SHIFT + P",          hl.dsp.exec_cmd(scripts .. "/session/screenshot.sh color"))
+hl.bind(mainMod .. " + ALT + R",            hl.dsp.exec_cmd(scripts .. "/session/screen-record.sh toggle"))
 
 -- -----------------------------------------------------
 -- 6. Hardware & Multimedia Controls
@@ -128,6 +139,13 @@ hl.bind("ALT + XF86AudioRaiseVolume", hl.dsp.exec_cmd(scripts .. "/hardware/volu
 hl.bind("ALT + XF86AudioLowerVolume", hl.dsp.exec_cmd(scripts .. "/hardware/volume.sh down 1"), { locked = true, repeating = true })
 hl.bind("XF86AudioMute",              hl.dsp.exec_cmd(scripts .. "/hardware/volume.sh mute"),   { locked = true, repeating = true })
 hl.bind("XF86AudioMicMute",           hl.dsp.exec_cmd(scripts .. "/hardware/volume.sh mic"),    { locked = true, repeating = true })
+
+-- Media Controls (MPRIS / playerctl)
+hl.bind("XF86AudioPlay",  hl.dsp.exec_cmd(scripts .. "/hardware/media-status.py --action play-pause"), { locked = true })
+hl.bind("XF86AudioPause", hl.dsp.exec_cmd(scripts .. "/hardware/media-status.py --action play-pause"), { locked = true })
+hl.bind("XF86AudioNext",  hl.dsp.exec_cmd(scripts .. "/hardware/media-status.py --action next"),       { locked = true })
+hl.bind("XF86AudioPrev",  hl.dsp.exec_cmd(scripts .. "/hardware/media-status.py --action previous"),   { locked = true })
+hl.bind("XF86AudioStop",  hl.dsp.exec_cmd(scripts .. "/hardware/media-status.py --action stop"),       { locked = true })
 
 -- Brightness Controls
 hl.bind("XF86MonBrightnessUp",         hl.dsp.exec_cmd(scripts .. "/hardware/brightness.sh up 5"),   { locked = true, repeating = true })

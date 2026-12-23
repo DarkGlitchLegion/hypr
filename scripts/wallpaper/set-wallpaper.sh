@@ -37,6 +37,11 @@ if ! "${RESTORE_SCRIPT}"; then
     exit 1
 fi
 
+# Re-sync theme palette automatically when wallpaper auto-sync is enabled.
+if [ -x "${HYPR_DIR}/scripts/wallpaper/theme-switcher.py" ]; then
+    "${HYPR_DIR}/scripts/wallpaper/theme-switcher.py" --on-wallpaper-change "${WALLPAPER}" >/dev/null 2>&1 || true
+fi
+
 WALL_NAME=$(basename "${WALLPAPER}")
 dunstify -a "Wallpaper" \
          -u low \

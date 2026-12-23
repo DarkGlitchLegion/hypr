@@ -40,6 +40,9 @@ hl.on("hyprland.start", function ()
     -- One supervised Hypridle instance uses persistent Rice idle settings.
     hl.exec_cmd(scripts .. "/session/idle-manager.py --supervise")
 
+    -- Restore saved night-light color temperature state.
+    hl.exec_cmd(scripts .. "/hardware/night-light.py --apply")
+
     -- Cursor synchronization across Wayland & XWayland
     hl.exec_cmd("hyprctl setcursor Adwaita 20")
     hl.exec_cmd("gsettings set org.gnome.desktop.interface cursor-theme 'Adwaita'")

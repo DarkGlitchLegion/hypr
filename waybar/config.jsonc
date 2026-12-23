@@ -11,9 +11,11 @@
     ],
     "modules-center": [
         "hyprland/window",
-        "custom/weather"
+        "custom/weather",
+        "custom/media"
     ],
     "modules-right": [
+        "custom/recording",
         "custom/quick-settings",
         "clock",
         "custom/power"
@@ -46,6 +48,27 @@
         "return-type": "json",
         "interval": 300,
         "format": "{}",
+        "tooltip": true
+    },
+    "custom/media": {
+        "exec": "$HOME/.config/hypr/scripts/hardware/media-status.py",
+        "return-type": "json",
+        "interval": 2,
+        "signal": 9,
+        "format": "{}",
+        "on-click": "$HOME/.config/hypr/scripts/hardware/media-status.py --action play-pause",
+        "on-click-right": "$HOME/.config/hypr/scripts/hardware/media-status.py --action next",
+        "on-scroll-up": "$HOME/.config/hypr/scripts/hardware/media-status.py --action previous",
+        "on-scroll-down": "$HOME/.config/hypr/scripts/hardware/media-status.py --action next",
+        "tooltip": true
+    },
+    "custom/recording": {
+        "exec": "$HOME/.config/hypr/scripts/session/screen-record.sh status",
+        "return-type": "json",
+        "interval": 1,
+        "signal": 10,
+        "format": "{}",
+        "on-click": "$HOME/.config/hypr/scripts/session/screen-record.sh stop",
         "tooltip": true
     },
     "clock": {

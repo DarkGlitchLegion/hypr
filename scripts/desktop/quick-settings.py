@@ -293,6 +293,32 @@ def get_power_profile() -> str:
     return run_out(["powerprofilesctl", "get"]) or "balanced"
 
 
+def get_media() -> dict:
+    out = run_out([str(SCRIPTS / "hardware" / "media-status.py"), "--json"], timeout=2.0)
+    if not out:
+        return {"available": False, "active": False, "status": "Stopped", "player": "", "title": "", "artist": ""}
+    try:
+        data = json.loads(out)
+        if isinstance(data, dict):
+            return data
+    except json.JSONDecodeError:
+        pass
+    return {"available": False, "active": False, "status": "Stopped", "player": "", "title": "", "artist": ""}
+
+
+def get_night_light() -> dict:
+    out = run_out([str(SCRIPTS / "hardware" / "night-light.py"), "--json"], timeout=2.0)
+    if not out:
+        return {"enabled": False, "temperature": 4000, "backend": "", "available": False}
+    try:
+        data = json.loads(out)
+        if isinstance(data, dict):
+            return data
+    except json.JSONDecodeError:
+        pass
+    return {"enabled": False, "temperature": 4000, "backend": "", "available": False}
+
+
 def get_waybar_position() -> str:
     try:
         data = json.loads(BAR_POSITION_STATE.read_text(encoding="utf-8"))
@@ -376,6 +402,7 @@ class QuickSettings(Gtk.Window):
         self._refresh_id = 0
         self._stats_refresh_id = 0
         self._traffic_refresh_id = 0
+        self._nl_debounce_id = 0
 
         self.show_all()
 
@@ -403,6 +430,8 @@ class QuickSettings(Gtk.Window):
             GLib.source_remove(self._stats_refresh_id)
         if self._traffic_refresh_id:
             GLib.source_remove(self._traffic_refresh_id)
+        if self._nl_debounce_id:
+            GLib.source_remove(self._nl_debounce_id)
         LOCK_FILE.unlink(missing_ok=True)
         self.destroy()
         Gtk.main_quit()
@@ -444,7 +473,9 @@ class QuickSettings(Gtk.Window):
         self._build_network_traffic(root, data["traffic"])
         self._add_divider(root)
         self._build_audio(root, data["volume"], data["mic_muted"],
-                          data["brightness"], data["dnd"])
+                          data["brightness"], data["dnd"], data["night_light"])
+        self._add_divider(root)
+        self._build_media(root, data["media"])
         self._add_divider(root)
         self._build_power(root, data["battery"], data["profile"])
         self._add_divider(root)
@@ -731,7 +762,8 @@ class QuickSettings(Gtk.Window):
     # ── Audio ──────────────────────────────────────────────────────────────
 
     def _build_audio(self, parent: Gtk.Box, volume: tuple[int, bool],
-                     mic_muted: bool, brightness: int, dnd: bool) -> None:
+                     mic_muted: bool, brightness: int, dnd: bool,
+                     night_light: dict) -> None:
         parent.pack_start(self._section_label("AUDIO"), False, False, 0)
 
         vol, muted = volume
@@ -773,6 +805,43 @@ class QuickSettings(Gtk.Window):
         bri_hdr.get_style_context().add_class("section-label")
         parent.pack_start(bri_hdr, False, False, 0)
         parent.pack_start(b_row, False, False, 0)
+
+        # Night Light toggle + temperature slider
+        nl_enabled = bool(night_light.get("enabled", False))
+        nl_temp = int(night_light.get("temperature", 4000))
+        nl_backend = night_light.get("backend") or ""
+        nl_sub = (
+            f"{nl_temp}K · {nl_backend}" if nl_enabled and nl_backend
+            else f"{nl_temp}K · backend missing" if nl_enabled
+            else f"Off · {nl_temp}K preset"
+        )
+        nl_row = self._toggle_row(
+            "󰖔" if nl_enabled else "󰖙", "Night Light", nl_sub,
+            nl_enabled, on_toggle=self._toggle_night_light,
+            on_click=lambda: self._launch(str(SCRIPTS / "hardware" / "night-light.py"), "--menu"),
+            status_key="night_light",
+        )
+        parent.pack_start(nl_row, False, False, 0)
+
+        nl_scale_row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        nl_scale_row.get_style_context().add_class("slider-row")
+        nl_icon = Gtk.Label(label="󰔄")
+        nl_icon.get_style_context().add_class("slider-icon")
+        nl_scale_row.pack_start(nl_icon, False, False, 0)
+        nl_scale = Gtk.Scale.new_with_range(Gtk.Orientation.HORIZONTAL, 2500, 6500, 100)
+        nl_scale.set_value(max(2500, min(6500, nl_temp)))
+        nl_scale.set_draw_value(False)
+        nl_scale.set_hexpand(True)
+        nl_scale.connect("value-changed", lambda s: self._on_night_light_temp(int(s.get_value())))
+        nl_scale_row.pack_start(nl_scale, True, True, 0)
+        nl_lbl = Gtk.Label(label=f"{nl_temp}K")
+        nl_lbl.get_style_context().add_class("toggle-sub")
+        nl_lbl.set_size_request(42, -1)
+        nl_lbl.set_xalign(1.0)
+        nl_scale_row.pack_end(nl_lbl, False, False, 0)
+        self._nl_scale = nl_scale
+        self._nl_lbl_widget = nl_lbl
+        parent.pack_start(nl_scale_row, False, False, 0)
 
         # DND toggle
         dnd_row = self._toggle_row(
@@ -825,6 +894,92 @@ class QuickSettings(Gtk.Window):
             GLib.idle_add(refresh_waybar)
         threading.Thread(target=_do, daemon=True).start()
         GLib.timeout_add(200, self._refresh_live_status)
+
+    def _toggle_night_light(self, active: bool) -> None:
+        def _do():
+            flag = "--on" if active else "--off"
+            run_out([str(SCRIPTS / "hardware" / "night-light.py"), flag], timeout=3)
+            GLib.idle_add(self._refresh_live_status)
+        threading.Thread(target=_do, daemon=True).start()
+
+    def _on_night_light_temp(self, temp: int) -> None:
+        self._nl_lbl_widget.set_text(f"{temp}K")
+        if self._updating_status:
+            return
+        if self._nl_debounce_id:
+            GLib.source_remove(self._nl_debounce_id)
+        def _apply() -> bool:
+            self._nl_debounce_id = 0
+            def _do():
+                run_out([str(SCRIPTS / "hardware" / "night-light.py"), "--temp", str(temp)], timeout=3)
+            threading.Thread(target=_do, daemon=True).start()
+            return False
+        self._nl_debounce_id = GLib.timeout_add(250, _apply)
+
+    # ── Now Playing (MPRIS Media) ──────────────────────────────────────────
+
+    def _build_media(self, parent: Gtk.Box, media: dict) -> None:
+        self._media_header = self._section_label("MEDIA")
+        parent.pack_start(self._media_header, False, False, 0)
+
+        card = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+        card.get_style_context().add_class("media-card")
+
+        text_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=1)
+        self._media_title = Gtk.Label(xalign=0)
+        self._media_title.get_style_context().add_class("media-title")
+        self._media_title.set_ellipsize(Pango.EllipsizeMode.END)
+        self._media_title.set_max_width_chars(24)
+        self._media_artist = Gtk.Label(xalign=0)
+        self._media_artist.get_style_context().add_class("media-artist")
+        self._media_artist.set_ellipsize(Pango.EllipsizeMode.END)
+        self._media_artist.set_max_width_chars(24)
+        text_box.pack_start(self._media_title, False, False, 0)
+        text_box.pack_start(self._media_artist, False, False, 0)
+        card.pack_start(text_box, True, True, 0)
+
+        controls = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=4)
+        controls.set_valign(Gtk.Align.CENTER)
+        prev_btn = Gtk.Button(label="󰒮")
+        prev_btn.get_style_context().add_class("media-btn")
+        prev_btn.connect("clicked", lambda _w: self._media_action("previous"))
+
+        self._media_play_btn = Gtk.Button(label="󰐊")
+        self._media_play_btn.get_style_context().add_class("media-btn")
+        self._media_play_btn.connect("clicked", lambda _w: self._media_action("play-pause"))
+
+        next_btn = Gtk.Button(label="󰒭")
+        next_btn.get_style_context().add_class("media-btn")
+        next_btn.connect("clicked", lambda _w: self._media_action("next"))
+
+        for btn in (prev_btn, self._media_play_btn, next_btn):
+            controls.pack_start(btn, False, False, 0)
+        card.pack_end(controls, False, False, 0)
+        self._media_card = card
+        parent.pack_start(card, False, False, 0)
+        self._update_media_card(media)
+
+    def _update_media_card(self, media: dict) -> None:
+        if not media.get("active"):
+            self._media_title.set_text("Nothing playing")
+            self._media_artist.set_text("Start media to control playback")
+            self._media_play_btn.set_label("󰐊")
+            self._media_card.set_sensitive(False)
+            return
+        title = media.get("title") or "Unknown track"
+        artist = media.get("artist") or ""
+        player = (media.get("player") or "").capitalize()
+        sub = f"{artist} · {player}" if artist and player else (artist or player or media.get("status", ""))
+        self._media_title.set_text(title)
+        self._media_artist.set_text(sub)
+        self._media_play_btn.set_label("󰏤" if media.get("status") == "Playing" else "󰐊")
+        self._media_card.set_sensitive(True)
+
+    def _media_action(self, action: str) -> None:
+        def _do():
+            run_out([str(SCRIPTS / "hardware" / "media-status.py"), "--action", action], timeout=3)
+            GLib.idle_add(self._refresh_live_status)
+        threading.Thread(target=_do, daemon=True).start()
 
     def _toggle_dnd(self, active: bool) -> None:
         def _do():
@@ -945,6 +1100,8 @@ class QuickSettings(Gtk.Window):
             "mic_muted": get_mic_muted,
             "brightness": get_brightness,
             "dnd": get_dnd,
+            "night_light": get_night_light,
+            "media": get_media,
             "battery": get_battery,
             "profile": get_power_profile,
             "cpu": get_cpu_usage,
@@ -964,6 +1121,8 @@ class QuickSettings(Gtk.Window):
             "mic_muted": get_mic_muted,
             "brightness": get_brightness,
             "dnd": get_dnd,
+            "night_light": get_night_light,
+            "media": get_media,
             "battery": get_battery,
             "profile": get_power_profile,
         }
@@ -1058,6 +1217,23 @@ class QuickSettings(Gtk.Window):
 
             self._bri_scale.set_value(data["brightness"])
             self._bri_lbl_widget.set_text(f"{data['brightness']}%")
+
+            nl = data["night_light"]
+            nl_enabled = bool(nl.get("enabled", False))
+            nl_temp = int(nl.get("temperature", 4000))
+            nl_backend = nl.get("backend") or ""
+            nl_sub = (
+                f"{nl_temp}K · {nl_backend}" if nl_enabled and nl_backend
+                else f"{nl_temp}K · backend missing" if nl_enabled
+                else f"Off · {nl_temp}K preset"
+            )
+            self._update_row(
+                "night_light", "󰖔" if nl_enabled else "󰖙", "Night Light",
+                nl_sub, nl_enabled,
+            )
+            self._nl_scale.set_value(nl_temp)
+            self._nl_lbl_widget.set_text(f"{nl_temp}K")
+            self._update_media_card(data["media"])
         finally:
             self._updating_status = False
             self._refreshing = False

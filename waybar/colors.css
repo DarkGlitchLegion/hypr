@@ -1,0 +1,13 @@
+/* Managed by scripts/wallpaper/theme-switcher.py — do not edit manually */
+@define-color bg            #0C0D10;
+@define-color bg_alpha      rgba(12, 13, 16, 0.90);
+@define-color bg_popup      rgba(12, 13, 16, 0.96);
+@define-color bg_alt        #17191F;
+@define-color surface       #202126;
+@define-color fg            #D5D5D5;
+@define-color fg_dim        #888888;
+@define-color accent        #AAAAAA;
+@define-color border_col    #333333;
+@define-color border_subtle #2A2B30;
+@define-color urgent        #BF616A;
+@define-color ok_col        #A3BE8C;
