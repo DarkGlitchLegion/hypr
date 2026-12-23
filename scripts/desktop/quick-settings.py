@@ -396,6 +396,17 @@ class QuickSettings(Gtk.Window):
         self.add(root)
 
         self._build_header(root)
+        self._content = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        scroller = Gtk.ScrolledWindow()
+        scroller.set_name("qs-scroller")
+        scroller.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+        scroller.set_propagate_natural_height(True)
+        # Keep the clock visible and let the controls take the remaining space.
+        # GTK caps the scroller at this size and provides a vertical scrollbar
+        # when the panel contents are taller than the available screen area.
+        scroller.set_max_content_height(max(200, self.get_screen().get_height() - 150))
+        scroller.add(self._content)
+        root.pack_start(scroller, True, True, 0)
         self._status_widgets = {}
         self._updating_status = False
         self._refreshing = False
@@ -466,7 +477,7 @@ class QuickSettings(Gtk.Window):
         if self._closing:
             return False
 
-        root = self.get_child()
+        root = self._content
         self._add_divider(root)
         self._build_connectivity(root, data["network"], data["bluetooth"])
         self._add_divider(root)
