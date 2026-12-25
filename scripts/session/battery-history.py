@@ -427,8 +427,16 @@ class BatteryHistoryWindow(Gtk.Window):
             y = top + plot_height * (100 - percent) / 100
             status = str(sample["status"]).lower()
 
-            gap = previous_timestamp is not None and timestamp - previous_timestamp > 180
-            status_change = previous_status is not None and status != previous_status
+            # The long views are downsampled and naturally have much larger
+            # gaps between stored points. Keep those points connected so the
+            # trend remains readable at week, month, and year scales.
+            long_range = self.period not in ("day", "date")
+            gap = (
+                not long_range
+                and previous_timestamp is not None
+                and timestamp - previous_timestamp > 180
+            )
+            status_change = not long_range and previous_status is not None and status != previous_status
             if segment and (gap or status_change):
                 draw_smooth_segment(context, segment, COLORS)
                 segment = []
