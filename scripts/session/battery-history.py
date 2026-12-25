@@ -122,6 +122,8 @@ class BatteryHistoryWindow(Gtk.Window):
         self.period = "day"
         self.selected_day = dt.date.today()
         self.graph_samples: list[dict[str, object]] = []
+        self.hover_sample: dict[str, object] | None = None
+        self.hover_position: tuple[float, float] | None = None
         self.metric_values: dict[str, Gtk.Label] = {}
         self.metric_details: dict[str, Gtk.Label] = {}
         self.metric_labels: dict[str, Gtk.Label] = {}
@@ -248,6 +250,9 @@ class BatteryHistoryWindow(Gtk.Window):
         self.chart = Gtk.DrawingArea()
         self.chart.set_size_request(-1, 300)
         self.chart.connect("draw", self._draw_chart)
+        self.chart.add_events(Gdk.EventMask.POINTER_MOTION_MASK | Gdk.EventMask.LEAVE_NOTIFY_MASK)
+        self.chart.connect("motion-notify-event", self._chart_pointer_moved)
+        self.chart.connect("leave-notify-event", self._chart_pointer_left)
         chart_panel.pack_start(self.chart, True, True, 0)
 
         self.status_line = Gtk.Label(label="")
@@ -357,6 +362,47 @@ class BatteryHistoryWindow(Gtk.Window):
         self.status_line.set_text(status_text)
         self.chart.queue_draw()
 
+    def _chart_pointer_moved(self, _widget: Gtk.DrawingArea, event: Gdk.EventMotion) -> bool:
+        allocation = self.chart.get_allocation()
+        left, right, top, bottom = 48.0, 16.0, 16.0, 30.0
+        plot_width = max(1.0, allocation.width - left - right)
+        plot_height = max(1.0, allocation.height - top - bottom)
+        now = int(time_now())
+        if self.period == "date":
+            start, day_end = day_bounds(self.selected_day)
+            end = day_end if start > now else min(day_end, now)
+        else:
+            start, end = period_start(self.period, now), now
+        span = max(1, end - start)
+        x, y = float(event.x), float(event.y)
+        if not self.graph_samples or not (left <= x <= allocation.width - right and top <= y <= top + plot_height):
+            self.hover_sample = None
+            self.hover_position = None
+            self.chart.queue_draw()
+            return False
+
+        def point_distance(sample: dict[str, object]) -> tuple[float, float, float]:
+            point_x = left + plot_width * (float(sample["timestamp"]) - start) / span
+            point_y = top + plot_height * (100 - float(sample["percent"])) / 100
+            return (point_x - x) ** 2 + (point_y - y) ** 2, point_x, point_y
+
+        nearest = min(self.graph_samples, key=lambda sample: point_distance(sample)[0])
+        distance_squared, point_x, point_y = point_distance(nearest)
+        if distance_squared <= 15 ** 2:
+            self.hover_sample = nearest
+            self.hover_position = (point_x, point_y)
+        else:
+            self.hover_sample = None
+            self.hover_position = None
+        self.chart.queue_draw()
+        return True
+
+    def _chart_pointer_left(self, _widget: Gtk.DrawingArea, _event: Gdk.EventCrossing) -> bool:
+        self.hover_sample = None
+        self.hover_position = None
+        self.chart.queue_draw()
+        return False
+
     def _draw_chart(self, _widget: Gtk.DrawingArea, context: cairo.Context) -> bool:
         allocation = self.chart.get_allocation()
         width = allocation.width
@@ -445,6 +491,23 @@ class BatteryHistoryWindow(Gtk.Window):
             previous_status = status
         if segment:
             draw_smooth_segment(context, segment, COLORS)
+
+        if self.hover_sample is not None and self.hover_position is not None:
+            point_x, point_y = self.hover_position
+            label = f"{float(self.hover_sample['percent']):.1f}%"
+            context.select_font_face("Sans", cairo.FONT_SLANT_NORMAL, cairo.FONT_WEIGHT_BOLD)
+            context.set_font_size(12)
+            text_extents = context.text_extents(label)
+            box_width = text_extents.width + 14
+            box_height = 25
+            box_x = min(max(4, point_x + 10), width - box_width - 4)
+            box_y = max(4, point_y - box_height - 8)
+            context.set_source_rgba(0.04, 0.05, 0.07, 0.96)
+            context.rectangle(box_x, box_y, box_width, box_height)
+            context.fill()
+            context.set_source_rgb(0.94, 0.95, 0.97)
+            context.move_to(box_x + 7, box_y + 17)
+            context.show_text(label)
         return False
 
 
