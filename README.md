@@ -108,6 +108,7 @@ Hyprland 0.57.2+ runs natively with a modular Lua architecture under `~/.config/
 │   ├── rice_maintenance.py   # Diagnostics, safe snapshots, validation, and tests
 │   ├── rice_events.py        # Bounded, secret-filtering JSONL activity log
 │   ├── idle-manager.py       # Persistent timeout profiles and supervised Hypridle
+│   ├── download-organizer.py # Sort completed Downloads files into type folders
 │   ├── session-presets.py    # Save/apply/restore reversible desktop session bundles
 │   ├── audio-menu.sh         # Rofi entry point for the PipeWire audio manager
 │   ├── audio-manager.py      # Live sink/source selector and optional HDMI hotplug handling
@@ -588,6 +589,12 @@ Edit [autostart.lua](file:///home/darkglitch/.config/hypr/lua/autostart.lua) and
 ```lua
 hl.exec_cmd("my-daemon-or-command")
 ```
+
+### Automatic Downloads organization
+
+The session organizer watches your XDG Downloads directory and sorts completed files into `Documents`, `Images`, `Videos`, `Audio`, `Archives`, `Installers`, `Code`, or `Other`. It checks file size and modification time across scans before moving a file, so active downloads stay in place. Folders and hidden files are left alone, and duplicate names receive a numbered suffix. Unknown extensions are filed under `Other`.
+
+It starts with Hyprland. Run `python3 scripts/session/download-organizer.py --once` to scan a directory manually.
 
 ### Adding Custom Window or Layer Rules
 Edit [rules.lua](file:///home/darkglitch/.config/hypr/lua/rules.lua):
